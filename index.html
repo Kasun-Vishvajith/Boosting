@@ -3,1213 +3,1363 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Boosting — From Zero to Expert</title>
+<title>Boosting Visual Explainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-  :root {
-    --bg: #f7f6f2;
-    --ink: #0d0d0d;
-    --muted: #6b6b6b;
-    --border: #e0dfd9;
-    --ada: #e8572a;
-    --gbm: #2563eb;
-    --accent: #f0b429;
-    --green: #16a34a;
-    --card-bg: #ffffff;
-    --mono: 'DM Mono', monospace;
-    --display: 'Syne', sans-serif;
-    --body: 'DM Sans', sans-serif;
-  }
+:root {
+  --bg:         #ffffff;
+  --bg-warm:    #fdf8f5;
+  --bg-cool:    #f0f4ff;
+  --bg-dark:    #0a0a0a;
+  --ink:        #0a0a0a;
+  --muted:      #6b6b6b;
+  --border:     #e5e5e5;
+  --ada:        #e8572a;   /* AdaBoost orange-red */
+  --gbm:        #2563eb;   /* GBM blue */
+  --gold:       #f0b429;   /* Accents, highlights */
+  --green:      #16a34a;   /* "good" badges */
+  --red-soft:   #fee2e2;   /* "warning" backgrounds */
+  --display:    'Syne', sans-serif;
+  --body:       'DM Sans', sans-serif;
+  --mono:       'DM Mono', monospace;
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Easing reference */
+  --ease-out-expo:    cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-in-out:      cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-  html { scroll-behavior: smooth; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-  body {
-    font-family: var(--body);
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 17px;
-    line-height: 1.7;
-    overflow-x: hidden;
-  }
+body {
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--bg);
+  overflow-x: hidden;
+  line-height: 1.6;
+}
 
-  /* NAV */
-  nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 48px;
-    background: rgba(247,246,242,0.88);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-  }
-  .nav-logo {
-    font-family: var(--display);
-    font-weight: 800; font-size: 18px; letter-spacing: -0.5px;
-  }
-  .nav-links { display: flex; gap: 32px; list-style: none; }
-  .nav-links a {
-    font-size: 14px; font-weight: 500; color: var(--muted);
-    text-decoration: none; letter-spacing: 0.02em;
-    transition: color 0.2s;
-  }
-  .nav-links a:hover { color: var(--ink); }
+h1, h2, h3, h4, .display-font {
+  font-family: var(--display);
+}
 
-  /* HERO */
-  .hero {
-    min-height: 100vh;
-    display: flex; flex-direction: column; justify-content: center;
-    padding: 120px 48px 80px;
-    position: relative; overflow: hidden;
-  }
-  .hero-eyebrow {
-    font-family: var(--mono);
-    font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 24px;
-    opacity: 0; transform: translateY(20px);
-  }
-  .hero-title {
-    font-family: var(--display);
-    font-size: clamp(52px, 8vw, 112px);
-    font-weight: 800; line-height: 0.95;
-    letter-spacing: -3px;
-    margin-bottom: 32px;
-  }
-  .hero-title span.ada { color: var(--ada); }
-  .hero-title span.gbm { color: var(--gbm); }
-  .hero-title .word { display: inline-block; opacity: 0; transform: translateY(40px); }
+.mono-font {
+  font-family: var(--mono);
+}
 
-  .hero-sub {
-    font-size: 20px; color: var(--muted); max-width: 560px;
-    font-weight: 300; line-height: 1.6;
-    opacity: 0; transform: translateY(20px);
-    margin-bottom: 48px;
-  }
-  .hero-cta {
-    display: inline-flex; align-items: center; gap: 10px;
-    background: var(--ink); color: var(--bg);
-    padding: 14px 28px; border-radius: 4px;
-    font-size: 15px; font-weight: 500; text-decoration: none;
-    opacity: 0; transform: translateY(20px);
-    transition: background 0.2s, transform 0.2s;
-  }
-  .hero-cta:hover { background: #333; transform: translateY(-2px); }
-  .hero-cta svg { transition: transform 0.2s; }
-  .hero-cta:hover svg { transform: translateX(4px); }
+/* Nav */
+#nav-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 56px;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+  opacity: 0; /* Appears after hero scroll */
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
 
-  .hero-bg-text {
-    position: absolute; right: -20px; top: 50%;
-    transform: translateY(-50%);
-    font-family: var(--display);
-    font-size: clamp(120px, 20vw, 260px);
-    font-weight: 800; color: transparent;
-    -webkit-text-stroke: 1px rgba(13,13,13,0.05);
-    pointer-events: none; user-select: none; white-space: nowrap;
-  }
+#nav-bar.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
 
-  .scroll-indicator {
-    position: absolute; bottom: 40px; left: 48px;
-    display: flex; align-items: center; gap: 12px;
-    font-family: var(--mono); font-size: 11px;
-    letter-spacing: 0.1em; color: var(--muted);
-    opacity: 0;
-  }
-  .scroll-line {
-    width: 40px; height: 1px; background: var(--muted);
-    transform-origin: left;
-  }
+.nav-logo {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 16px;
+}
 
-  /* SECTIONS */
-  section { padding: 100px 48px; }
-  .section-label {
-    font-family: var(--mono); font-size: 11px;
-    letter-spacing: 0.15em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 16px;
-    display: flex; align-items: center; gap: 12px;
-  }
-  .section-label::before {
-    content: ''; display: block;
-    width: 24px; height: 1px; background: var(--muted);
-  }
-  .section-title {
-    font-family: var(--display);
-    font-size: clamp(36px, 5vw, 64px);
-    font-weight: 800; letter-spacing: -2px;
-    line-height: 1.0; margin-bottom: 24px;
-  }
-  .section-body {
-    font-size: 18px; color: var(--muted);
-    max-width: 640px; font-weight: 300;
-    line-height: 1.7; margin-bottom: 48px;
-  }
+.nav-links {
+  display: flex;
+  gap: 24px;
+}
 
-  /* REVEAL */
-  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
-  .reveal.visible { opacity: 1; transform: translateY(0); }
+.nav-links a {
+  font-family: var(--body);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  text-decoration: none;
+  position: relative;
+  transition: color 0.2s;
+}
 
-  /* CONCEPT SECTION */
-  #concept { background: var(--bg); }
-  .analogy-block {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-    margin: 48px 0; border: 1px solid var(--border);
-  }
-  .analogy-card {
-    background: var(--card-bg); padding: 40px;
-    border-right: 1px solid var(--border);
-    transition: background 0.3s;
-  }
-  .analogy-card:last-child { border-right: none; }
-  .analogy-card:hover { background: #fafaf8; }
-  .analogy-icon {
-    font-size: 36px; margin-bottom: 16px; display: block;
-  }
-  .analogy-label {
-    font-family: var(--mono); font-size: 11px;
-    letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 8px;
-  }
-  .analogy-title {
-    font-family: var(--display); font-size: 22px;
-    font-weight: 700; margin-bottom: 12px;
-  }
-  .analogy-body { font-size: 16px; color: var(--muted); line-height: 1.6; }
+.nav-links a:hover, .nav-links a.active {
+  color: var(--ink);
+}
 
-  /* BIG IDEA STRIP */
-  .big-idea {
-    background: var(--ink); color: var(--bg);
-    padding: 64px 48px; margin: 0 -48px;
-    font-family: var(--display);
-    font-size: clamp(24px, 4vw, 44px);
-    font-weight: 700; letter-spacing: -1px;
-    line-height: 1.2;
-  }
-  .big-idea em { color: var(--accent); font-style: normal; }
+.nav-links a.active::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--ink);
+}
 
-  /* STEP CARDS */
-  .steps { display: flex; flex-direction: column; gap: 0; margin: 48px 0; }
-  .step {
-    display: grid; grid-template-columns: 80px 1fr;
-    border: 1px solid var(--border);
-    border-bottom: none; background: var(--card-bg);
-    transition: background 0.3s;
-  }
-  .step:last-child { border-bottom: 1px solid var(--border); }
-  .step:hover { background: #fafaf8; }
-  .step-num {
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--display); font-size: 32px; font-weight: 800;
-    color: var(--border); border-right: 1px solid var(--border);
-    padding: 32px 0;
-  }
-  .step.active .step-num { color: var(--ada); }
-  .step-content { padding: 28px 36px; }
-  .step-title {
-    font-family: var(--display); font-size: 18px; font-weight: 700;
-    margin-bottom: 6px;
-  }
-  .step-body { font-size: 15px; color: var(--muted); }
+.nav-links a[data-id="adaboost"].active::after { background-color: var(--ada); }
+.nav-links a[data-id="gbm"].active::after { background-color: var(--gbm); }
 
-  /* FORMULA CARDS */
-  .formula-section { margin: 64px 0; }
-  .formula-card {
-    border: 1px solid var(--border); background: var(--card-bg);
-    margin-bottom: 2px;
-    overflow: hidden;
-  }
-  .formula-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 20px 28px; cursor: pointer;
-    transition: background 0.2s;
-  }
-  .formula-header:hover { background: #fafaf8; }
-  .formula-header-left { display: flex; align-items: center; gap: 16px; }
-  .formula-tag {
-    font-family: var(--mono); font-size: 11px;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    background: var(--bg); border: 1px solid var(--border);
-    padding: 4px 10px; border-radius: 2px; color: var(--muted);
-  }
-  .formula-name {
-    font-family: var(--display); font-size: 17px; font-weight: 700;
-  }
-  .formula-toggle {
-    width: 28px; height: 28px; border-radius: 50%;
-    background: var(--bg); border: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; transition: transform 0.3s, background 0.2s;
-  }
-  .formula-card.open .formula-toggle { transform: rotate(45deg); background: var(--ink); color: var(--bg); }
-  .formula-body {
-    max-height: 0; overflow: hidden;
-    transition: max-height 0.5s cubic-bezier(0.4,0,0.2,1);
-    border-top: 0px solid var(--border);
-  }
-  .formula-card.open .formula-body {
-    max-height: 600px;
-    border-top: 1px solid var(--border);
-  }
-  .formula-inner { padding: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  .formula-math {
-    background: var(--bg); border: 1px solid var(--border);
-    padding: 24px; border-radius: 4px;
-    font-family: var(--mono); font-size: 15px;
-    line-height: 1.8; color: var(--ink);
-  }
-  .formula-explain { font-size: 15px; color: var(--muted); line-height: 1.7; }
-  .formula-explain strong { color: var(--ink); font-weight: 500; }
-  .formula-example {
-    grid-column: 1 / -1;
-    background: #fffbf0; border: 1px solid #f0e0a0;
-    border-radius: 4px; padding: 20px 24px;
-    font-size: 14px; color: #7a5c00;
-  }
-  .formula-example strong { color: #5a3e00; display: block; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Progress Bar */
+#progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ada) 0%, var(--gbm) 100%);
+  width: 0%;
+  z-index: 1001;
+}
 
-  /* COMPARISON TABLE */
-  #compare { background: var(--bg); }
-  .compare-table {
-    width: 100%; border-collapse: collapse;
-    margin: 48px 0;
-  }
-  .compare-table th {
-    padding: 20px 24px; text-align: left;
-    font-family: var(--display); font-size: 15px; font-weight: 700;
-    border-bottom: 2px solid var(--ink);
-  }
-  .compare-table th.col-ada { color: var(--ada); }
-  .compare-table th.col-gbm { color: var(--gbm); }
-  .compare-table td {
-    padding: 18px 24px; font-size: 15px;
-    border-bottom: 1px solid var(--border);
-    color: var(--muted); vertical-align: top;
-  }
-  .compare-table td:first-child {
-    font-family: var(--display); font-size: 14px;
-    font-weight: 700; color: var(--ink); white-space: nowrap;
-  }
-  .compare-table tr:hover td { background: rgba(0,0,0,0.015); }
-  .badge {
-    display: inline-block; padding: 2px 10px; border-radius: 2px;
-    font-size: 12px; font-weight: 500; letter-spacing: 0.04em;
-  }
-  .badge-green { background: #dcfce7; color: #15803d; }
-  .badge-red { background: #fee2e2; color: #dc2626; }
-  .badge-yellow { background: #fef9c3; color: #a16207; }
+/* Cursor */
+#cursor-dot {
+  position: fixed;
+  top: 0; left: 0;
+  width: 12px; height: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s;
+}
+#cursor-trail {
+  position: fixed;
+  top: 0; left: 0;
+  width: 40px; height: 40px;
+  background: var(--ink);
+  opacity: 0.15;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+}
 
-  /* VISUAL DEMO — Weight Viz */
-  #demo { background: #f0efeb; }
-  .demo-container {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 48px;
-    margin: 48px 0; align-items: start;
-  }
-  .demo-panel {
-    background: var(--card-bg); border: 1px solid var(--border);
-    padding: 32px;
-  }
-  .demo-title {
-    font-family: var(--display); font-size: 18px; font-weight: 700;
-    margin-bottom: 8px;
-  }
-  .demo-sub { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
-  .weight-viz { display: flex; flex-direction: column; gap: 10px; }
-  .weight-row {
-    display: flex; align-items: center; gap: 12px;
-  }
-  .weight-label {
-    font-family: var(--mono); font-size: 12px; width: 60px; color: var(--muted);
-  }
-  .weight-bar-bg {
-    flex: 1; height: 8px; background: var(--bg);
-    border: 1px solid var(--border); border-radius: 2px; overflow: hidden;
-  }
-  .weight-bar { height: 100%; border-radius: 2px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
-  .weight-val {
-    font-family: var(--mono); font-size: 12px; width: 48px; text-align: right;
-    color: var(--muted);
-  }
-  .weight-status { font-size: 16px; }
-  .demo-controls { display: flex; gap: 10px; margin-top: 24px; }
-  .btn {
-    padding: 10px 20px; border: 1px solid var(--border);
-    background: var(--card-bg); color: var(--ink);
-    font-family: var(--body); font-size: 13px; font-weight: 500;
-    cursor: pointer; border-radius: 2px;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .btn:hover { background: var(--bg); border-color: var(--ink); }
-  .btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .btn-primary:hover { background: #333; }
+.cursor-hover #cursor-dot {
+  transform: translate(-50%, -50%) scale(2);
+  background: var(--ink);
+  opacity: 0.5;
+}
 
-  .residual-viz { display: flex; flex-direction: column; gap: 12px; }
-  .res-row { display: flex; align-items: center; gap: 12px; }
-  .res-label { font-family: var(--mono); font-size: 12px; width: 60px; color: var(--muted); }
-  .res-track {
-    flex: 1; height: 24px; background: var(--bg);
-    border: 1px solid var(--border); border-radius: 2px;
-    position: relative; overflow: visible;
-  }
-  .res-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
-  .res-bar {
-    position: absolute; top: 2px; bottom: 2px; border-radius: 1px;
-    transition: all 0.8s cubic-bezier(0.4,0,0.2,1);
-  }
-  .res-val { font-family: var(--mono); font-size: 12px; width: 48px; text-align: right; color: var(--muted); }
+/* Scene Framework */
+.scene-wrapper {
+  position: relative;
+}
 
-  /* TREE FAMILY */
-  #family { background: var(--bg); }
-  .tree-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 2px; margin: 48px 0;
-  }
-  .tree-card {
-    background: var(--card-bg); border: 1px solid var(--border);
-    padding: 28px 24px;
-    transition: transform 0.3s, box-shadow 0.3s;
-  }
-  .tree-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.06); }
-  .tree-card.highlight-ada { border-top: 3px solid var(--ada); }
-  .tree-card.highlight-gbm { border-top: 3px solid var(--gbm); }
-  .tree-card-icon { font-size: 28px; margin-bottom: 12px; }
-  .tree-card-name {
-    font-family: var(--display); font-size: 16px; font-weight: 700;
-    margin-bottom: 6px;
-  }
-  .tree-card-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
-  .tree-card-tag {
-    display: inline-block; margin-top: 12px;
-    font-family: var(--mono); font-size: 10px;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    padding: 3px 8px; border-radius: 2px;
-  }
-  .tag-bagging { background: #e0e7ff; color: #3730a3; }
-  .tag-boosting { background: #fee2e2; color: #991b1b; }
-  .tag-single { background: #f0fdf4; color: #166534; }
+.scene-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  /* TAKEAWAY */
-  #takeaway { background: var(--ink); color: var(--bg); }
-  #takeaway .section-label { color: rgba(255,255,255,0.3); }
-  #takeaway .section-label::before { background: rgba(255,255,255,0.3); }
-  #takeaway .section-title { color: var(--bg); }
-  .takeaway-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1px; margin: 48px 0;
-    border: 1px solid rgba(255,255,255,0.08);
-  }
-  .takeaway-item {
-    padding: 36px 32px;
-    border: 1px solid rgba(255,255,255,0.06);
-    transition: background 0.3s;
-  }
-  .takeaway-item:hover { background: rgba(255,255,255,0.03); }
-  .takeaway-num {
-    font-family: var(--mono); font-size: 11px;
-    color: rgba(255,255,255,0.25); margin-bottom: 12px;
-    letter-spacing: 0.1em;
-  }
-  .takeaway-text {
-    font-family: var(--display); font-size: 18px; font-weight: 700;
-    line-height: 1.3; color: var(--bg); margin-bottom: 10px;
-  }
-  .takeaway-sub { font-size: 14px; color: rgba(255,255,255,0.45); line-height: 1.5; }
+.scene-content {
+  width: 100%;
+  max-width: 1200px;
+  padding: 0 40px;
+  margin: 0 auto;
+  position: relative;
+}
 
-  /* FOOTER */
-  footer {
-    background: var(--ink); color: rgba(255,255,255,0.3);
-    padding: 32px 48px;
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 13px; font-family: var(--mono);
-    border-top: 1px solid rgba(255,255,255,0.06);
-  }
+/* Wipe Transition Overlay */
+#wipe-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 900;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
 
-  /* PROGRESS */
-  .progress-bar {
-    position: fixed; top: 0; left: 0; height: 2px;
-    background: var(--ink); z-index: 200;
-    width: 0%; transition: width 0.1s linear;
-  }
+/* Specific Scenes */
 
-  @media (max-width: 768px) {
-    nav { padding: 16px 24px; }
-    .nav-links { display: none; }
-    section { padding: 72px 24px; }
-    .hero { padding: 100px 24px 60px; }
-    .analogy-block { grid-template-columns: 1fr; }
-    .formula-inner { grid-template-columns: 1fr; }
-    .demo-container { grid-template-columns: 1fr; }
-    .compare-table { font-size: 13px; }
-    .compare-table th, .compare-table td { padding: 14px 14px; }
-    .big-idea { padding: 48px 24px; margin: 0 -24px; }
-    footer { flex-direction: column; gap: 8px; text-align: center; }
-  }
+/* Hero */
+#scene-hero .scene-sticky { background-color: var(--bg-dark); color: #fff; }
+#three-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.hero-content { position: relative; z-index: 2; max-width: 900px; text-align: center; }
+
+.hero-eyebrow {
+  font-family: var(--mono); font-size: 11px; color: var(--gold);
+  letter-spacing: 0.15em; margin-bottom: 20px;
+}
+.hero-h1 {
+  font-family: var(--display); font-weight: 800;
+  font-size: clamp(64px, 10vw, 140px);
+  line-height: 1; letter-spacing: -4px; margin-bottom: 24px;
+}
+.hero-h1 span.strong { color: var(--ada); }
+.hero-sub {
+  font-family: var(--body); font-weight: 300;
+  font-size: 20px; color: rgba(255,255,255,0.6);
+  max-width: 600px; margin: 0 auto 40px;
+}
+.hero-badges { display: flex; justify-content: center; gap: 16px; margin-bottom: 60px; }
+.hero-badge {
+  padding: 6px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);
+  font-size: 13px; display: flex; align-items: center; gap: 8px;
+}
+.hero-badge::before { content: ''; display: block; width: 8px; height: 8px; border-radius: 50%; }
+.hero-badge.ada::before { background: var(--ada); }
+.hero-badge.gbm::before { background: var(--gbm); }
+
+.scroll-prompt {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.4); display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+
+/* Concept */
+#scene-concept .scene-sticky { background-color: var(--bg); }
+.concept-wrapper { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+/* Adaboost */
+#scene-adaboost .scene-sticky { background-color: var(--bg-warm); }
+
+/* GBM */
+#scene-gbm .scene-sticky { background-color: var(--bg-cool); }
+
+/* Compare */
+#scene-compare .scene-sticky { background-color: var(--bg); }
+.compare-container {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.compare-panel {
+  flex: 1;
+  padding: 80px 60px;
+  display: flex;
+  flex-direction: column;
+}
+.compare-panel.left { background: var(--bg-warm); }
+.compare-panel.right { background: var(--bg-cool); }
+.compare-row {
+  display: flex;
+  margin-bottom: 24px;
+  opacity: 0;
+  transform: translateY(20px);
+}
+.compare-row-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--ink);
+  color: #fff;
+  padding: 4px 12px;
+  border-radius: 20px;
+  z-index: 10;
+  opacity: 0;
+}
+.compare-cell { padding: 20px; background: rgba(255,255,255,0.6); border-radius: 8px; flex: 1; }
+.compare-cell.left { margin-right: 40px; }
+.compare-cell.right { margin-left: 40px; }
+
+/* Formula Cards */
+.tilt-card {
+  perspective: 800px;
+  transform-style: preserve-3d;
+}
+.formula-card {
+  background: white; border: 1px solid var(--border); border-radius: 4px;
+  margin-bottom: 16px; overflow: hidden;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.formula-card-header {
+  height: 64px; display: flex; justify-content: space-between; align-items: center;
+  padding: 0 20px; cursor: pointer;
+}
+.formula-card-header:hover { background: #fafafa; }
+.formula-tag {
+  font-family: var(--mono); font-size: 11px; padding: 4px 8px;
+  background: #f0f0f0; border-radius: 4px; margin-right: 12px;
+}
+.formula-title { font-family: var(--display); font-weight: 700; font-size: 16px; }
+.formula-btn {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.2s, color 0.2s;
+}
+.formula-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.5s var(--ease-in-out);
+}
+.formula-card.open .formula-body { max-height: 600px; border-top: 1px solid var(--border); }
+.formula-card.open .formula-btn { transform: rotate(45deg); background: var(--ink); color: #fff; }
+.formula-content { padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.formula-math { font-family: var(--mono); font-size: 14px; background: #f5f5f5; padding: 20px; border-radius: 4px; }
+.formula-desc { font-family: var(--body); font-size: 15px; }
+.formula-example { grid-column: 1 / -1; background: #fffcf0; padding: 20px; border: 1px solid #fce8a4; border-radius: 4px; }
+
+/* Family Tree */
+#scene-family .scene-sticky { background-color: var(--bg); }
+#tree-svg { width: 100%; height: 600px; }
+
+/* Takeaways */
+#scene-takeaway .scene-sticky { background-color: var(--bg-dark); color: #fff; }
+.takeaway-item { margin-bottom: 40px; position: relative; padding-left: 100px; opacity: 0; }
+.takeaway-num { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 80px; color: var(--gold); line-height: 0.8; opacity: 0.5; }
+.takeaway-title { font-family: var(--display); font-weight: 700; font-size: 32px; margin-bottom: 8px; }
+.takeaway-desc { font-family: var(--body); font-weight: 300; font-size: 18px; color: rgba(255,255,255,0.5); }
+.takeaway-line { height: 1px; background: rgba(255,255,255,0.1); margin-top: 40px; width: 0; }
+
+@media (max-width: 768px) {
+  #cursor-dot, #cursor-trail { display: none; }
+  .scene-content { padding: 0 20px; }
+  .hero-h1 { font-size: 48px; }
+  .compare-container { flex-direction: column; }
+  .compare-panel { padding: 40px 20px; }
+  .compare-cell.left { margin-right: 0; margin-bottom: 10px; }
+  .compare-cell.right { margin-left: 0; }
+  .formula-content { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
+<div id="progress-bar"></div>
+<div id="cursor-dot"></div>
+<div id="cursor-trail"></div>
+<div id="wipe-overlay"></div>
 
-<div class="progress-bar" id="progressBar"></div>
-
-<nav>
+<nav id="nav-bar">
   <div class="nav-logo">Boosting↗</div>
-  <ul class="nav-links">
-    <li><a href="#concept">Concept</a></li>
-    <li><a href="#adaboost">AdaBoost</a></li>
-    <li><a href="#gbm">Gradient Boosting</a></li>
-    <li><a href="#demo">Interactive</a></li>
-    <li><a href="#compare">Compare</a></li>
-    <li><a href="#family">Model Family</a></li>
-  </ul>
+  <div class="nav-links">
+    <a href="#scene-concept" data-id="concept">Concept</a>
+    <a href="#scene-adaboost" data-id="adaboost">AdaBoost</a>
+    <a href="#scene-gbm" data-id="gbm">GBM</a>
+    <a href="#scene-compare" data-id="compare">Compare</a>
+    <a href="#scene-family" data-id="family">Family</a>
+    <a href="#scene-takeaway" data-id="takeaway">Takeaways</a>
+  </div>
 </nav>
 
-<!-- HERO -->
-<section class="hero" id="top">
-  <div class="hero-bg-text">BOOST</div>
-  <div class="hero-eyebrow">A visual deep-dive into machine learning</div>
-  <h1 class="hero-title">
-    <span class="word">From</span> <span class="word">weak</span><br>
-    <span class="word ada">Ada</span><span class="word">Boost</span><br>
-    <span class="word">to</span> <span class="word gbm" style="color:var(--gbm)">Gradient</span><br>
-    <span class="word gbm" style="color:var(--gbm)">Boosting</span>
-  </h1>
-  <p class="hero-sub">Understand one of the most powerful ideas in ML — from plain analogy to full mathematics. No prior knowledge needed.</p>
-  <a href="#concept" class="hero-cta">
-    Start learning
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </a>
-  <div class="scroll-indicator" id="scrollInd">
-    <div class="scroll-line"></div>
-    scroll to explore
-  </div>
-</section>
-
-<!-- CONCEPT -->
-<section id="concept">
-  <div class="section-label">01 — The Big Idea</div>
-  <h2 class="section-title reveal">What is<br>Boosting?</h2>
-  <p class="section-body reveal">You have a bunch of "so-so" models that are only slightly better than random guessing. Boosting combines them in a clever sequence so each one learns from the mistakes of the last — and together they become remarkably powerful.</p>
-
-  <div class="analogy-block reveal">
-    <div class="analogy-card">
-      <span class="analogy-icon">🧑‍🎓</span>
-      <div class="analogy-label">The Analogy</div>
-      <div class="analogy-title">The student who learns from every wrong answer</div>
-      <div class="analogy-body">Imagine a student who takes a test, marks every question they got wrong, then studies <em>only those wrong answers</em> before the next test. Then repeats. Each round they get sharper on exactly what tripped them up. That's boosting.</div>
-    </div>
-    <div class="analogy-card">
-      <span class="analogy-icon">🔗</span>
-      <div class="analogy-label">The Mechanism</div>
-      <div class="analogy-title">A chain of learners, each fixing the last</div>
-      <div class="analogy-body">Unlike Random Forest (where models work in parallel and vote), boosting is <em>sequential</em>. Model 2 sees where Model 1 failed. Model 3 sees where Model 2 failed. Each step corrects the previous. The final answer is a weighted combination of all of them.</div>
-    </div>
-  </div>
-
-  <div class="big-idea reveal">
-    The key question every boosting algorithm answers:<br>
-    <em>"How do you force the next model to focus on what the current one gets wrong?"</em>
-  </div>
-
-  <div style="margin-top: 64px;">
-    <p class="section-body reveal">AdaBoost and Gradient Boosting are the two most important answers to that question — and they approach it in completely different ways.</p>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-top:24px;" class="reveal">
-      <div style="background:var(--card-bg); border:1px solid var(--border); padding:32px;">
-        <div style="color:var(--ada); font-family:var(--display); font-size:22px; font-weight:800; margin-bottom:10px;">AdaBoost</div>
-        <div style="font-size:16px; color:var(--muted);">Reweights the data. Give harder examples more importance so the next model is <em>forced</em> to focus on them.</div>
+<!-- SCENE 1: HERO -->
+<div class="scene-wrapper" id="scene-hero" style="height: 800px;">
+  <div class="scene-sticky">
+    <div id="three-canvas"></div>
+    <div class="scene-content hero-content">
+      <div class="hero-eyebrow">A VISUAL DEEP-DIVE INTO MACHINE LEARNING</div>
+      <div class="hero-h1">
+        <div>From Weak</div>
+        <div>to <span class="strong">Strong</span></div>
       </div>
-      <div style="background:var(--card-bg); border:1px solid var(--border); padding:32px;">
-        <div style="color:var(--gbm); font-family:var(--display); font-size:22px; font-weight:800; margin-bottom:10px;">Gradient Boosting</div>
-        <div style="font-size:16px; color:var(--muted);">Fits the errors directly. Compute exactly where the model was wrong, and train the next model to fix those errors.</div>
+      <div class="hero-sub">
+        AdaBoost and Gradient Boosting — understood completely,
+        from first principles to full mathematics.
+      </div>
+      <div class="hero-badges">
+        <div class="hero-badge ada">AdaBoost</div>
+        <div class="hero-badge gbm">Gradient Boosting</div>
+      </div>
+      <div class="scroll-prompt">
+        SCROLL TO BEGIN
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 5px;"><path d="M6 9l6 6 6-6"/></svg>
       </div>
     </div>
   </div>
-</section>
+</div>
 
-<!-- ADABOOST -->
-<section id="adaboost" style="background:#fdf8f5;">
-  <div class="section-label">02 — Algorithm One</div>
-  <h2 class="section-title reveal" style="color:var(--ada);">AdaBoost</h2>
-  <p class="section-body reveal">Invented by Freund & Schapire in 1995. The name stands for <strong>Adaptive Boosting</strong>. It adapts by constantly shifting its attention to whatever it's getting wrong.</p>
+<!-- SCENE 2: CONCEPT -->
+<div class="scene-wrapper" id="scene-concept" style="height: 1600px;">
+  <div class="scene-sticky">
+    <div class="scene-content concept-wrapper">
+      
+      <!-- Sub-step A -->
+      <div id="concept-a" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:100%; text-align:center;">
+        <div class="mono-font" style="font-size:12px; color:var(--muted); margin-bottom:16px;">01 — THE BIG IDEA</div>
+        <h2 class="display-font" style="font-size:48px; margin-bottom:40px;">What is a weak learner?</h2>
+        <div id="d3-stump" style="width: 400px; height: 300px; margin: 0 auto;"></div>
+        <div style="color:var(--muted); font-size:18px; margin-top:20px; max-width:500px; margin-inline:auto;">
+          A decision stump: just one split. Barely better than flipping a coin.<br>On its own — nearly useless.
+        </div>
+      </div>
 
-  <h3 style="font-family:var(--display); font-size:22px; font-weight:700; margin-bottom:24px;" class="reveal">How it works — step by step</h3>
-  <div class="steps reveal">
-    <div class="step active">
-      <div class="step-num">1</div>
-      <div class="step-content">
-        <div class="step-title">Start with equal weights</div>
-        <div class="step-body">Every training example starts with the same importance. If you have 100 examples, each has weight 1/100. Nobody is more important than anyone else yet.</div>
+      <!-- Sub-step B -->
+      <div id="concept-b" style="position:absolute; top:50%; left:50%; transform:translate(50%,-50%); opacity:0; width:100%; text-align:center;">
+        <h2 class="display-font" style="font-size:40px; margin-bottom:40px;">But chain them together...</h2>
+        <div style="color:var(--muted); font-size:18px; margin-bottom:40px;">Chain them together and accuracy compounds with every round.</div>
+        <div id="stump-chain" style="display:flex; justify-content:center; align-items:center; gap:20px; margin-bottom:40px;">
+          <!-- Created via JS -->
+        </div>
+        <div style="max-width:600px; margin:0 auto; background:#f5f5f5; border-radius:20px; padding:20px;">
+          <div style="font-family:var(--mono); font-size:12px; margin-bottom:8px;">Ensemble accuracy</div>
+          <div style="background:#ddd; height:8px; border-radius:4px; overflow:hidden;">
+            <div id="concept-acc-bar" style="background:var(--ink); height:100%; width:0%;"></div>
+          </div>
+          <div id="concept-acc-val" class="mono-font" style="text-align:right; margin-top:8px; font-size:14px; font-weight:bold;">52%</div>
+        </div>
       </div>
-    </div>
-    <div class="step">
-      <div class="step-num">2</div>
-      <div class="step-content">
-        <div class="step-title">Train a weak learner on the weighted data</div>
-        <div class="step-body">A simple model (like a decision stump — just one split) is trained. It doesn't need to be great, just slightly better than flipping a coin.</div>
+
+      <!-- Sub-step C -->
+      <div id="concept-c" style="position:absolute; bottom:0; left:0; width:100%; background:var(--bg-dark); color:#fff; padding:80px; transform:translateY(100%); opacity:0;">
+        <h2 class="display-font" style="font-size:32px; text-align:center; max-width:800px; margin:0 auto 20px;">
+          The key question every boosting<br>algorithm answers differently:
+        </h2>
+        <h3 class="display-font" id="concept-c-quote" style="font-size:40px; color:var(--gold); text-align:center; max-width:900px; margin:0 auto 60px;">
+        </h3>
+        <div style="display:flex; justify-content:center; gap:40px;">
+          <div id="concept-card-left" class="tilt-card" style="background:var(--ada); color:#fff; padding:30px; border-radius:12px; font-size:20px; width:350px;">
+            <strong>AdaBoost</strong><br>→ Reweight the data
+          </div>
+          <div id="concept-card-right" class="tilt-card" style="background:var(--gbm); color:#fff; padding:30px; border-radius:12px; font-size:20px; width:350px;">
+            <strong>Gradient Boosting</strong><br>→ Fit the errors directly
+          </div>
+        </div>
+        <div id="concept-c-line" style="text-align:center; margin-top:40px; opacity:0;">
+          <svg width="200" height="20" style="margin-bottom:10px;"><line id="concept-bridge-line" x1="0" y1="10" x2="200" y2="10" stroke="white" stroke-width="2" stroke-dasharray="200" stroke-dashoffset="200" /></svg>
+          <div class="mono-font" id="concept-bridge-text" style="opacity:0;">Same goal. Different paths.</div>
+        </div>
       </div>
+      
     </div>
-    <div class="step">
-      <div class="step-num">3</div>
-      <div class="step-content">
-        <div class="step-title">Measure its weighted error</div>
-        <div class="step-body">Calculate how wrong it was, weighted by importance. A mistake on a high-weight example counts more than a mistake on a low-weight example.</div>
+  </div>
+</div>
+
+<!-- SCENE 3: ADABOOST -->
+<div class="scene-wrapper" id="scene-adaboost" style="height: 2600px;">
+  <div class="scene-sticky">
+    <div class="scene-content">
+      <div id="ada-a" style="text-align:center; padding-top:40px;">
+        <h2 class="display-font" style="font-size:100px; line-height:1; position:relative; display:inline-block;">
+          AdaBoost
+          <svg width="100%" height="10" style="position:absolute; bottom:-10px; left:0;"><line id="ada-underline" x1="0" y1="5" x2="100%" y2="5" stroke="var(--ada)" stroke-width="6" stroke-dasharray="1000" stroke-dashoffset="1000"/></svg>
+        </h2>
+        <div class="mono-font" style="margin-top:20px; opacity:0;" id="ada-subtitle">Adaptive Boosting — Freund & Schapire, 1995</div>
+        <div style="font-size:18px; color:var(--muted); max-width:600px; margin:20px auto 0; opacity:0;" id="ada-intro">
+          Adaptive Boosting. Invented by Freund & Schapire in 1995. The idea: mistakes must be paid for — with attention.
+        </div>
       </div>
-    </div>
-    <div class="step">
-      <div class="step-num">4</div>
-      <div class="step-content">
-        <div class="step-title">Give the learner a "trust score"</div>
-        <div class="step-body">Better performing learners get a higher trust score (α). A model with 10% error gets a higher trust score than one with 40% error. This score is used in the final vote.</div>
+      
+      <div id="ada-b" style="display:flex; justify-content:space-between; margin-top:60px; opacity:0;">
+        <div style="flex:1;">
+          <h3 class="display-font" style="font-size:32px; margin-bottom:20px;">Meet the data</h3>
+          <div id="ada-dot-grid" style="width:400px; height:300px; position:relative; overflow:hidden; border:1px solid var(--border); border-radius:8px; background:#fff;">
+            <!-- Dot grid animated by JS -->
+          </div>
+          <div class="mono-font" style="margin-top:20px; font-size:14px; max-width:300px; color:var(--muted);" id="ada-b-label">
+            20 training examples. All equally important. For now.
+          </div>
+          <div id="ada-warning" style="background:var(--red-soft); padding:20px; border-radius:8px; margin-top:20px; display:none; max-width:400px; border:1px solid #fca5a5; position:absolute; z-index:10;">
+            <div style="font-family:var(--display); font-weight:700; color:#b91c1c; margin-bottom:8px;">⚠️ The Achilles' Heel</div>
+            If even a few training examples are mislabelled or extreme outliers, AdaBoost gives them exponentially high weights. The whole model breaks.
+            <div style="font-size:12px; margin-top:10px; opacity:0.8; font-family:var(--mono);">This is why Gradient Boosting was invented.</div>
+          </div>
+        </div>
+        
+        <div style="width:400px; position:relative;">
+          <div id="ada-stats" style="opacity:0;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+              <div id="ada-learner-label" class="display-font" style="font-size:20px; font-weight:700;">Weak learner 1: 80% correct</div>
+              <div id="ada-trust-badge" style="background:var(--gold); color:#000; padding:4px 12px; border-radius:20px; font-weight:bold; box-shadow:0 0 20px rgba(240,180,41,0.5); font-family:var(--mono);">Trust: α = <span id="ada-trust-val">2.20</span></div>
+            </div>
+            
+            <div id="ada-weight-bar-chart" style="display:flex; align-items:flex-end; gap:4px; height:100px; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:30px;">
+              <!-- Bars generated by JS -->
+            </div>
+            
+            <div class="formula-card tilt-card" id="ada-formula">
+              <div class="formula-card-header" onclick="this.parentElement.classList.toggle('open')">
+                <div><span class="formula-tag">Formula</span><span class="formula-title">Weight Update Rule</span></div>
+                <div class="formula-btn">+</div>
+              </div>
+              <div class="formula-body">
+                <div class="formula-content">
+                  <div class="formula-math">
+                    D_{t+1}(i) =<br>
+                    D_t(i) × β_t (if correct)<br>
+                    D_t(i) × 1   (if wrong)
+                  </div>
+                  <div class="formula-desc">
+                    <strong>What it means:</strong> Correct examples shrink. Wrong examples stay the same. After normalizing, wrong examples are relatively heavier.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="ada-history" class="mono-font" style="font-size:13px; color:var(--muted); margin-top:20px;">
+              <!-- History lines appear here -->
+            </div>
+          </div>
+        </div>
       </div>
+      
     </div>
-    <div class="step">
-      <div class="step-num">5</div>
-      <div class="step-content">
-        <div class="step-title">Reweight the examples</div>
-        <div class="step-body">Examples the model got <strong>wrong</strong> get their weight increased. Examples it got right get their weight decreased. Next round, the model is forced to pay more attention to the hard cases.</div>
+  </div>
+</div>
+
+<!-- SCENE 4: GBM -->
+<div class="scene-wrapper" id="scene-gbm" style="height: 2600px;">
+  <div class="scene-sticky">
+    <div class="scene-content">
+      <div id="gbm-a" style="text-align:center; padding-top:40px;">
+        <h2 class="display-font" style="font-size:100px; line-height:1; position:relative; display:inline-block; color:var(--gbm);">
+          Gradient Boosting
+          <svg width="100%" height="10" style="position:absolute; bottom:-10px; left:0;"><line id="gbm-underline" x1="0" y1="5" x2="100%" y2="5" stroke="var(--gbm)" stroke-width="6" stroke-dasharray="1000" stroke-dashoffset="1000"/></svg>
+        </h2>
+        <div class="mono-font" style="margin-top:20px; opacity:0;" id="gbm-subtitle">Jerome Friedman, 2001</div>
+        <div style="font-size:18px; color:var(--muted); max-width:600px; margin:20px auto 0; opacity:0;" id="gbm-intro">
+          Gradient Boosting doesn't reweight. It directly models what's wrong. Every round, a new tree learns to predict the exact errors of the current model.
+        </div>
       </div>
-    </div>
-    <div class="step">
-      <div class="step-num">6</div>
-      <div class="step-content">
-        <div class="step-title">Repeat T times, then vote</div>
-        <div class="step-body">After T rounds, combine all weak learners with a weighted vote. Models with higher trust scores get more say in the final answer.</div>
+      
+      <div id="gbm-b" style="display:flex; justify-content:space-between; margin-top:60px; opacity:0;">
+        <div style="flex:1; margin-right:40px;">
+          <h3 class="display-font" style="font-size:32px; margin-bottom:20px;">Forget reweighting. Fit the errors.</h3>
+          <div id="gbm-scatter" style="width:100%; height:300px; position:relative; border:1px solid var(--border); background:#fff; border-radius:8px;"></div>
+          
+          <div id="gbm-tree-container" style="margin-top:40px; opacity:0; display:flex; gap:20px; align-items:center;">
+            <div id="gbm-d3-tree" style="width:200px; height:150px; flex-shrink:0;"></div>
+            <div>
+              <div style="font-family:var(--mono); font-size:14px; background:#e0e7ff; padding:10px; border-radius:8px; display:inline-block;">
+                F₁ = F₀ + 0.1 × tree₁
+              </div>
+              <div style="font-size:14px; margin-top:10px; color:var(--muted);">
+                <strong>Why × 0.1?</strong> The learning rate ν prevents over-correction. Small steps → better generalization → fewer mistakes long-term.
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div style="width:400px; position:relative;">
+          <div id="gbm-residuals" style="background:#fff; padding:24px; border-radius:12px; border:1px solid var(--border); box-shadow:0 10px 30px rgba(0,0,0,0.05);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+              <div class="display-font" style="font-size:20px; font-weight:700;">Total error: <span id="gbm-error-val">180</span></div>
+              <div class="mono-font" style="background:var(--gbm); color:#fff; padding:4px 12px; border-radius:20px; font-size:12px;">Trees added: <span id="gbm-tree-count">0</span></div>
+            </div>
+            <div id="gbm-res-bars" style="display:flex; flex-direction:column; gap:8px;">
+              <!-- Generated by JS -->
+            </div>
+            <div id="gbm-tree-row" style="display:flex; gap:10px; margin-top:20px; height:40px; align-items:center; flex-wrap:wrap;">
+            </div>
+            <div id="gbm-orchestra-caption" style="margin-top:15px; font-size:14px; font-weight:bold; color:var(--gbm); opacity:0; text-align:center;">
+              Not one model. An orchestra.
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sub-step E & F (Carousel + Unification) -->
+      <div id="gbm-carousel-container" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:100%; max-width:900px; display:none; opacity:0; z-index:10;">
+        <h3 class="display-font" style="text-align:center; font-size:32px; margin-bottom:40px;">Swap the loss function. Change the behavior.</h3>
+        <div style="display:flex; gap:20px; perspective:1000px; justify-content:center;">
+          <div class="tilt-card carousel-card" style="background:#fff; padding:24px; border-radius:12px; border:1px solid var(--border); width:280px; box-shadow:0 10px 30px rgba(0,0,0,0.1); transform-origin:center;">
+            <div class="mono-font" style="font-size:12px; color:var(--gbm); margin-bottom:8px;">L2 Loss</div>
+            <div style="font-weight:bold; margin-bottom:10px;">Squared Error</div>
+            <div style="font-size:14px; color:var(--muted);">Fit the residuals exactly.</div>
+            <svg width="100%" height="80" style="margin-top:20px;"><path d="M10 10 Q 140 140 270 10" fill="none" stroke="var(--gbm)" stroke-width="3"/></svg>
+          </div>
+          <div class="tilt-card carousel-card" style="background:#fff; padding:24px; border-radius:12px; border:1px solid var(--border); width:280px; box-shadow:0 10px 30px rgba(0,0,0,0.1); transform-origin:center;">
+            <div class="mono-font" style="font-size:12px; color:var(--gbm); margin-bottom:8px;">Huber Loss</div>
+            <div style="font-weight:bold; margin-bottom:10px;">Robust Loss</div>
+            <div style="font-size:14px; color:var(--muted);">Cap the influence of outliers.</div>
+            <svg width="100%" height="80" style="margin-top:20px;"><path d="M10 20 L 100 70 Q 140 90 180 70 L 270 20" fill="none" stroke="var(--gbm)" stroke-width="3"/></svg>
+          </div>
+          <div class="tilt-card carousel-card" style="background:#fff; padding:24px; border-radius:12px; border:1px solid var(--border); width:280px; box-shadow:0 10px 30px rgba(0,0,0,0.1); transform-origin:center;">
+            <div class="mono-font" style="font-size:12px; color:var(--gbm); margin-bottom:8px;">Log-Loss</div>
+            <div style="font-weight:bold; margin-bottom:10px;">Classification</div>
+            <div style="font-size:14px; color:var(--muted);">Probabilistic classification.</div>
+            <svg width="100%" height="80" style="margin-top:20px;"><path d="M10 70 Q 140 70 140 40 T 270 10" fill="none" stroke="var(--gbm)" stroke-width="3"/></svg>
+          </div>
+        </div>
+        <div style="text-align:center; margin-top:30px; font-size:16px; color:var(--muted);">
+          Same algorithm. Swap the loss function. Completely different behavior.
+        </div>
+      </div>
+
+      <div id="gbm-unification" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(240,244,255,0.95); display:none; opacity:0; flex-direction:column; justify-content:center; align-items:center; z-index:20;">
+        <div style="display:flex; align-items:center; gap:40px; width:100%; max-width:900px; position:relative;">
+          <div id="uni-left" style="flex:1; text-align:right; font-size:24px; font-weight:bold; color:var(--ada); transform:translateY(30px); opacity:0;">AdaBoost: exponential loss reweighting</div>
+          <div id="uni-right" style="flex:1; text-align:left; font-size:24px; font-weight:bold; color:var(--gbm); transform:translateY(30px); opacity:0;">GBM: gradient descent on any loss</div>
+        </div>
+        <div id="gbm-bridge" style="margin-top:40px; padding:20px 40px; background:var(--gold); color:#000; font-weight:bold; border-radius:8px; font-size:24px; box-shadow:0 0 40px rgba(240,180,41,0.6); opacity:0; transform:scale(0.8);">
+          AdaBoost = GBM with L(y,F) = e^(-yF)
+        </div>
+        <div id="uni-bottom" style="margin-top:30px; font-size:20px; color:var(--muted); opacity:0; text-align:center; max-width:600px;">
+          The same framework. AdaBoost is just one special case.
+        </div>
       </div>
     </div>
   </div>
+</div>
 
-  <div class="formula-section reveal">
-    <h3 style="font-family:var(--display); font-size:22px; font-weight:700; margin-bottom:8px;">The Mathematics</h3>
-    <p style="font-size:15px; color:var(--muted); margin-bottom:24px;">Click any formula to expand it — each one comes with a plain-English explanation and a concrete example.</p>
-
-    <div class="formula-card" id="fc1">
-      <div class="formula-header" onclick="toggleFormula('fc1')">
-        <div class="formula-header-left">
-          <span class="formula-tag">Step 1</span>
-          <span class="formula-name">Initialise Weights</span>
-        </div>
-        <div class="formula-toggle">+</div>
+<!-- SCENE 5: COMPARE -->
+<div class="scene-wrapper" id="scene-compare" style="height: 1600px;">
+  <div class="scene-sticky">
+    <div class="compare-container">
+      <div class="compare-panel left">
+        <h2 class="display-font" style="font-size:48px; color:var(--ada); margin-bottom:60px;">AdaBoost</h2>
+        <div id="compare-left-rows"></div>
       </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">D₁(i) = 1/m<br><br>for all i = 1, 2, ..., m</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> Before anything starts, every training example gets equal weight. If you have m=100 examples, each one gets weight 0.01 (1/100).<br><br>
-            <strong>Why:</strong> We don't know which examples are hard yet, so we treat them all the same at the start.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            You have 5 photos: a cat, a dog, a bird, another cat, a horse. Each starts with weight = 0.20. The model doesn't prefer any photo over another yet.
-          </div>
-        </div>
+      <div class="compare-panel right">
+        <h2 class="display-font" style="font-size:48px; color:var(--gbm); margin-bottom:60px;">Gradient Boosting</h2>
+        <div id="compare-right-rows"></div>
       </div>
     </div>
-
-    <div class="formula-card" id="fc2">
-      <div class="formula-header" onclick="toggleFormula('fc2')">
-        <div class="formula-header-left">
-          <span class="formula-tag">Step 3</span>
-          <span class="formula-name">Weighted Error ε</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">ε_t = Σ D_t(i)<br>     (summed over all i<br>      where h_t(x_i) ≠ y_i)</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> Add up the weights of all examples the model got <em>wrong</em>. This gives a weighted error between 0 and 1.<br><br>
-            <strong>Why not just count mistakes?</strong> Because not all mistakes are equal. Getting wrong a high-weight example (one we already flagged as hard) is worse than getting wrong a low-weight one.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            Model misclassified the cat (weight 0.30) and the horse (weight 0.10). The weighted error = 0.30 + 0.10 = 0.40. So ε = 0.40.
-          </div>
-        </div>
-      </div>
+    
+    <div style="position:absolute; bottom:120px; left:50%; transform:translateX(-50%); width:100%; text-align:center; z-index:100;">
+      <button class="tilt-card" id="toggle-formulas" style="background:#fff; border:1px solid var(--border); padding:10px 20px; border-radius:20px; cursor:pointer; font-family:var(--mono); font-size:12px; color:var(--muted); box-shadow:0 4px 10px rgba(0,0,0,0.05);">
+        Show formulas / Hide formulas
+      </button>
     </div>
 
-    <div class="formula-card" id="fc3">
-      <div class="formula-header" onclick="toggleFormula('fc3')">
-        <div class="formula-header-left">
-          <span class="formula-tag">Step 4</span>
-          <span class="formula-name">Trust Score β (or α)</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">β_t = ε_t / (1 - ε_t)<br><br>Trust = log(1/β_t)<br>     = log((1-ε)/ε)</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> β is the ratio of error to correctness. A model with 10% error gives β = 0.1/0.9 = 0.11. The trust score (log 1/β) is then large — meaning this model gets a big vote.<br><br>
-            <strong>Why logarithm?</strong> It keeps the trust scores on a sensible scale and makes them additive in the final combination.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            ε = 0.40 → β = 0.40/0.60 = 0.67. Trust = log(1/0.67) = 0.41.<br>
-            ε = 0.10 → β = 0.10/0.90 = 0.11. Trust = log(1/0.11) = 2.20.<br>
-            The better model (10% error) gets 5× more influence!
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="formula-card" id="fc4">
-      <div class="formula-header" onclick="toggleFormula('fc4')">
-        <div class="formula-header-left">
-          <span class="formula-tag">Step 5</span>
-          <span class="formula-name">Weight Update Rule</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">D_{t+1}(i) =<br>  D_t(i) × β_t   (if correct)<br>  D_t(i) × 1     (if wrong)<br>  ÷ Z_t  (to normalise)</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> Examples the model got right are multiplied by β_t (a number less than 1, so they shrink). Examples it got wrong stay the same. Then everything is divided by Z_t so all weights still sum to 1.<br><br>
-            <strong>Net effect:</strong> Wrong examples become relatively heavier. Right examples become relatively lighter. The next model has to focus more on the hard stuff.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            β = 0.67. Correctly classified cat (weight 0.20) → new weight = 0.20 × 0.67 = 0.134. Misclassified dog (weight 0.20) → stays at 0.20. After normalising, the dog is now proportionally more important.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="formula-card" id="fc5">
-      <div class="formula-header" onclick="toggleFormula('fc5')">
-        <div class="formula-header-left">
-          <span class="formula-tag">Final</span>
-          <span class="formula-name">Final Prediction</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">H(x) = argmax_y<br>  Σ log(1/β_t)<br>  (summed over all t<br>   where h_t(x) = y)</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> For a new example, every weak learner votes for a class. Each vote is weighted by that learner's trust score. The class with the highest total weighted vote wins.<br><br>
-            <strong>Intuition:</strong> It's like asking 100 experts to vote on a decision — but experts with a better track record get more votes.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            Learner 1 (trust=2.2) votes "Cat". Learner 2 (trust=0.4) votes "Dog". Learner 3 (trust=1.8) votes "Cat".<br>
-            Cat total = 2.2 + 1.8 = 4.0. Dog total = 0.4. → Prediction: Cat ✓
-          </div>
-        </div>
-      </div>
+    <div id="compare-conclusion" style="position:absolute; bottom:40px; left:50%; transform:translateX(-50%); width:100%; text-align:center; font-family:var(--display); font-size:48px; font-weight:700; opacity:0; padding:0 20px;">
+      In practice? Use XGBoost. It's GBM, engineered to perfection.
     </div>
   </div>
+</div>
 
-  <div style="background:var(--card-bg); border:1px solid var(--border); padding:32px; margin-top:48px;" class="reveal">
-    <div style="font-family:var(--display); font-size:16px; font-weight:700; margin-bottom:10px;">⚠️ AdaBoost's Weakness</div>
-    <div style="font-size:15px; color:var(--muted);">Because wrong examples get exponentially high weights, a few <strong>mislabelled or noisy examples</strong> can completely hijack the algorithm. AdaBoost obsesses over them, ruining the whole model. This is why Gradient Boosting was invented.</div>
-  </div>
-</section>
-
-<!-- GBM -->
-<section id="gbm">
-  <div class="section-label">03 — Algorithm Two</div>
-  <h2 class="section-title reveal" style="color:var(--gbm);">Gradient Boosting</h2>
-  <p class="section-body reveal">Invented by Jerome Friedman in 2001. Instead of reweighting examples, it directly asks: <em>"Where exactly is my current model wrong, and by how much?"</em> Then it trains the next model to fix exactly that.</p>
-
-  <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:32px; margin-bottom:48px;" class="reveal">
-    <div style="font-family:var(--display); font-size:18px; font-weight:700; color:var(--gbm); margin-bottom:10px;">The key insight — Residuals</div>
-    <div style="font-size:16px; color:#1e40af; line-height:1.6;">A <strong>residual</strong> is simply the gap between what you predicted and what was actually true. If the real house price is £300k and you predicted £250k, your residual is +£50k. Gradient Boosting trains the next model to predict <em>those residuals</em> — i.e., to predict the errors themselves.</div>
-  </div>
-
-  <h3 style="font-family:var(--display); font-size:22px; font-weight:700; margin-bottom:24px;" class="reveal">How it works — step by step</h3>
-  <div class="steps reveal">
-    <div class="step">
-      <div class="step-num" style="color:var(--gbm);">1</div>
-      <div class="step-content">
-        <div class="step-title">Start with a simple prediction</div>
-        <div class="step-body">For regression, start with just the average of all target values. This is your first (terrible) model F₀. Every prediction is the same number.</div>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">2</div>
-      <div class="step-content">
-        <div class="step-title">Compute the residuals (errors)</div>
-        <div class="step-body">For every training example, calculate: residual = actual value − current prediction. These residuals tell you exactly where and how much you're wrong.</div>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">3</div>
-      <div class="step-content">
-        <div class="step-title">Train a new model on those residuals</div>
-        <div class="step-body">Fit a small decision tree to predict the residuals. This tree learns to map input features to "how wrong the current model is." The new model corrects the current one.</div>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">4</div>
-      <div class="step-content">
-        <div class="step-title">Add the correction (scaled down)</div>
-        <div class="step-body">Update: new model = old model + (learning rate × residual tree). The learning rate ν (usually 0.1) stops you from over-correcting. Small steps are more precise than big leaps.</div>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">5</div>
-      <div class="step-content">
-        <div class="step-title">Repeat until satisfied</div>
-        <div class="step-body">Calculate new residuals, fit another tree, add it in. Each round the model gets a little more accurate. After 100–1000 trees, you have a very powerful ensemble.</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="formula-section reveal">
-    <h3 style="font-family:var(--display); font-size:22px; font-weight:700; margin-bottom:8px;">The Mathematics</h3>
-    <div class="formula-card" id="gfc1">
-      <div class="formula-header" onclick="toggleFormula('gfc1')">
-        <div class="formula-header-left">
-          <span class="formula-tag" style="border-color:#bfdbfe; color:var(--gbm);">Core idea</span>
-          <span class="formula-name">The Gradient (Pseudo-Residuals)</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">ỹ_i = -∂L(y_i, F(x_i))<br>         ∂F(x_i)<br><br>= negative gradient<br>  of the loss</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> The pseudo-residual is the negative gradient of the loss function. It points in the direction of steepest descent — i.e., the direction that reduces error fastest.<br><br>
-            <strong>For squared error loss:</strong> ỹ_i = y_i − F(x_i) — this is literally just the residual. For other losses, the formula changes, giving different robustness properties.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example (squared error)</strong>
-            House prices. Actual = £300k. Current prediction = £240k.<br>
-            Residual = 300 − 240 = +60. The next tree will learn to predict "+60" for similar houses.
+<!-- SCENE 6: FAMILY TREE -->
+<div class="scene-wrapper" id="scene-family" style="height: 1600px;">
+  <div class="scene-sticky">
+    <div class="scene-content">
+      <div class="mono-font" style="text-align:center; font-size:12px; color:var(--muted); margin-bottom:20px;">06 — THE ML FAMILY TREE</div>
+      <div id="family-tree-svg" style="width: 100%; height: 500px; position:relative;"></div>
+      
+      <div style="display:flex; justify-content:center; gap:40px; margin-top:40px;">
+        <div class="tilt-card" style="width:350px; height:120px; position:relative; perspective:1000px; transform-style:preserve-3d;">
+          <div style="position:absolute; width:100%; height:100%; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; border-radius:8px; font-weight:bold; font-size:18px; backface-visibility:hidden; flex-direction:column; padding:20px; text-align:center;">
+            Parallel methods (Bagging)
+            <div style="font-size:14px; font-weight:normal; margin-top:5px; opacity:0.9;">Trains independently. Reduces variance.</div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <div class="formula-card" id="gfc2">
-      <div class="formula-header" onclick="toggleFormula('gfc2')">
-        <div class="formula-header-left">
-          <span class="formula-tag" style="border-color:#bfdbfe; color:var(--gbm);">Update</span>
-          <span class="formula-name">Model Update with Learning Rate</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">F_m(x) = F_{m-1}(x)<br>         + ν · ρ_m · h(x; a_m)<br><br>ν = learning rate (0 to 1)<br>ρ_m = optimal step size<br>h = new tree</div>
-          <div class="formula-explain">
-            <strong>What it means:</strong> The new model equals the old model, plus a small step in the direction the new tree points. ν (usually 0.1) controls how big each step is.<br><br>
-            <strong>Why small steps?</strong> Friedman showed that ν=0.1 with 1000 trees consistently beats ν=1 with 100 trees. More smaller corrections = less overfitting.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            F_0 predicts £240k. New tree says "+£60k". With ν=0.1: new prediction = 240 + 0.1×60 = £246k. Next round improves it further.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="formula-card" id="gfc3">
-      <div class="formula-header" onclick="toggleFormula('gfc3')">
-        <div class="formula-header-left">
-          <span class="formula-tag" style="border-color:#bfdbfe; color:var(--gbm);">Power</span>
-          <span class="formula-name">Pluggable Loss Functions</span>
-        </div>
-        <div class="formula-toggle">+</div>
-      </div>
-      <div class="formula-body">
-        <div class="formula-inner">
-          <div class="formula-math">Squared error → fit residuals<br>Absolute error → fit sign(residuals)<br>Log-loss → logistic boosting<br>Huber-M → robust to outliers</div>
-          <div class="formula-explain">
-            <strong>The genius of GBM:</strong> By changing the loss function L, you change what the "residuals" mean — and therefore what the trees learn to correct.<br><br>
-            <strong>Huber loss:</strong> Acts like squared error for small mistakes and absolute error for large ones. This means a few extreme outliers can't completely dominate the model.
-          </div>
-          <div class="formula-example">
-            <strong>🔢 Example</strong>
-            If one house is mislabelled at £50 million, squared error would make the residual huge (≈50M). Huber loss caps it, so the outlier barely affects the model. This is why GBM with Huber loss is robust where AdaBoost fails.
+        <div class="tilt-card" style="width:350px; height:120px; position:relative; perspective:1000px; transform-style:preserve-3d;">
+          <div style="position:absolute; width:100%; height:100%; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; border-radius:8px; font-weight:bold; font-size:18px; backface-visibility:hidden; flex-direction:column; padding:20px; text-align:center;">
+            Sequential methods (Boosting)
+            <div style="font-size:14px; font-weight:normal; margin-top:5px; opacity:0.9;">Each model learns from the last. Reduces bias AND variance.</div>
           </div>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <div style="background:#f0f9ff; border:1px solid #bae6fd; padding:32px; margin-top:48px;" class="reveal">
-    <div style="font-family:var(--display); font-size:18px; font-weight:700; color:#0369a1; margin-bottom:10px;">🔑 The Unifying Insight</div>
-    <div style="font-size:16px; color:#0c4a6e; line-height:1.6;">AdaBoost is actually a <strong>special case of Gradient Boosting</strong> with exponential loss. When you apply gradient descent to L(y,F) = e^(−yF), the pseudo-residuals reproduce exactly the AdaBoost reweighting scheme. Gradient Boosting is the more general framework — AdaBoost is just one particular flavor of it.</div>
-  </div>
-</section>
-
-<!-- INTERACTIVE DEMO -->
-<section id="demo">
-  <div class="section-label">04 — Interactive</div>
-  <h2 class="section-title reveal">See it in action</h2>
-  <p class="section-body reveal">Play with the simulations below to build intuition for how each algorithm behaves.</p>
-
-  <div class="demo-container">
-    <div class="demo-panel reveal">
-      <div class="demo-title" style="color:var(--ada);">AdaBoost — Weight Evolution</div>
-      <div class="demo-sub">Watch how example weights shift as the model focuses on hard cases. Click "Next Round" to simulate a training step.</div>
-      <div class="weight-viz" id="weightViz"></div>
-      <div class="demo-controls">
-        <button class="btn btn-primary" onclick="nextAdaRound()">Next Round →</button>
-        <button class="btn" onclick="resetAda()">Reset</button>
+<!-- SCENE 7: TAKEAWAYS -->
+<div class="scene-wrapper" id="scene-takeaway" style="height: 1200px;">
+  <div class="scene-sticky">
+    <div class="scene-content" style="max-width:800px; position:relative; height:100%;">
+      <div id="takeaways-container" style="padding-top:100px;">
+        <!-- Generated by JS -->
       </div>
-      <div style="margin-top:16px; font-family:var(--mono); font-size:12px; color:var(--muted);" id="adaRoundLabel">Round 0 — Uniform weights</div>
-    </div>
-
-    <div class="demo-panel reveal">
-      <div class="demo-title" style="color:var(--gbm);">Gradient Boosting — Residuals Shrinking</div>
-      <div class="demo-sub">Watch residuals shrink as more trees are added. Each bar shows how far off the prediction is from the truth.</div>
-      <div class="residual-viz" id="residualViz"></div>
-      <div class="demo-controls">
-        <button class="btn btn-primary" onclick="nextGBMRound()">Add Tree →</button>
-        <button class="btn" onclick="resetGBM()">Reset</button>
-      </div>
-      <div style="margin-top:16px; font-family:var(--mono); font-size:12px; color:var(--muted);" id="gbmRoundLabel">Round 0 — Initial prediction (mean)</div>
-    </div>
-  </div>
-</section>
-
-<!-- COMPARE -->
-<section id="compare" style="background:#fafaf8;">
-  <div class="section-label">05 — Head to Head</div>
-  <h2 class="section-title reveal">AdaBoost<br>vs Gradient Boosting</h2>
-
-  <table class="compare-table reveal">
-    <thead>
-      <tr>
-        <th>Property</th>
-        <th class="col-ada">AdaBoost</th>
-        <th class="col-gbm">Gradient Boosting</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Core idea</td>
-        <td>Reweight examples so the next model focuses on hard ones</td>
-        <td>Fit the next model to the residuals (errors) of the current one</td>
-      </tr>
-      <tr>
-        <td>Loss function</td>
-        <td>Fixed — exponential loss only</td>
-        <td>Flexible — squared, absolute, log-loss, Huber, custom</td>
-      </tr>
-      <tr>
-        <td>Noise / outliers</td>
-        <td><span class="badge badge-red">Sensitive</span> — outliers get extreme weights</td>
-        <td><span class="badge badge-green">Robust</span> — use Huber loss to cap outlier influence</td>
-      </tr>
-      <tr>
-        <td>Task types</td>
-        <td>Classification only (in original form)</td>
-        <td>Classification, regression, ranking, survival, any differentiable task</td>
-      </tr>
-      <tr>
-        <td>Interpretability</td>
-        <td><span class="badge badge-yellow">Moderate</span></td>
-        <td><span class="badge badge-green">Good</span> — built-in feature importance from tree splits</td>
-      </tr>
-      <tr>
-        <td>Speed</td>
-        <td><span class="badge badge-green">Fast</span> — typically uses very shallow stumps</td>
-        <td><span class="badge badge-yellow">Slower</span> — deeper trees, but XGBoost/LightGBM are highly optimised</td>
-      </tr>
-      <tr>
-        <td>Tuning</td>
-        <td>Mostly just T (number of rounds)</td>
-        <td>Learning rate ν, tree depth, subsampling, regularisation — more knobs</td>
-      </tr>
-      <tr>
-        <td>Theoretical basis</td>
-        <td>PAC learning bounds, exponential error reduction theorem</td>
-        <td>Functional gradient descent in infinite-dimensional function space</td>
-      </tr>
-      <tr>
-        <td>Relationship</td>
-        <td colspan="2" style="color:var(--ink); font-weight:500; background:#fffbf0;">AdaBoost is a special case of Gradient Boosting with exponential loss ← they are the same framework</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-top:48px;" class="reveal">
-    <div style="background:var(--card-bg); border:1px solid var(--border); padding:32px;">
-      <div style="color:var(--ada); font-family:var(--display); font-size:18px; font-weight:800; margin-bottom:16px;">✓ Use AdaBoost when…</div>
-      <ul style="font-size:15px; color:var(--muted); line-height:2; padding-left:18px;">
-        <li>Your data is clean and well-labelled</li>
-        <li>You want a simple, theoretically understood algorithm</li>
-        <li>You're doing binary or multi-class classification</li>
-        <li>Training speed matters and data is small</li>
-      </ul>
-    </div>
-    <div style="background:var(--card-bg); border:1px solid var(--border); padding:32px;">
-      <div style="color:var(--gbm); font-family:var(--display); font-size:18px; font-weight:800; margin-bottom:16px;">✓ Use Gradient Boosting when…</div>
-      <ul style="font-size:15px; color:var(--muted); line-height:2; padding-left:18px;">
-        <li>Your data has noise, outliers, or mislabels</li>
-        <li>You need regression or ranking (not just classification)</li>
-        <li>You want fine-tuned bias-variance control</li>
-        <li>You need variable importance / feature interpretability</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- FAMILY TREE -->
-<section id="family">
-  <div class="section-label">06 — The Bigger Picture</div>
-  <h2 class="section-title reveal">Where do they fit<br>in the ML family?</h2>
-  <p class="section-body reveal">Both algorithms belong to the <strong>ensemble methods</strong> family — models that combine multiple simpler models. But they take fundamentally different approaches.</p>
-
-  <div class="tree-grid reveal">
-    <div class="tree-card">
-      <div class="tree-card-icon">🌿</div>
-      <div class="tree-card-name">Decision Tree</div>
-      <div class="tree-card-desc">Single tree that splits data by features. Simple, interpretable, but prone to overfitting. The building block for everything else.</div>
-      <span class="tree-card-tag tag-single">Single model</span>
-    </div>
-    <div class="tree-card">
-      <div class="tree-card-icon">🎒</div>
-      <div class="tree-card-name">Bagging</div>
-      <div class="tree-card-desc">Train many trees in <em>parallel</em> on random subsets of the data. Average their predictions. Reduces variance (overfitting).</div>
-      <span class="tree-card-tag tag-bagging">Parallel</span>
-    </div>
-    <div class="tree-card">
-      <div class="tree-card-icon">🌲</div>
-      <div class="tree-card-name">Random Forest</div>
-      <div class="tree-card-desc">Bagging + random feature selection at each split. More diversity between trees = better generalisation. Very popular baseline.</div>
-      <span class="tree-card-tag tag-bagging">Parallel</span>
-    </div>
-    <div class="tree-card highlight-ada">
-      <div class="tree-card-icon">🔴</div>
-      <div class="tree-card-name">AdaBoost</div>
-      <div class="tree-card-desc">Sequential trees, each focused on previous mistakes via reweighting. Reduces both bias and variance. Sensitive to outliers.</div>
-      <span class="tree-card-tag tag-boosting">Sequential</span>
-    </div>
-    <div class="tree-card highlight-gbm">
-      <div class="tree-card-icon">🔵</div>
-      <div class="tree-card-name">Gradient Boosting</div>
-      <div class="tree-card-desc">Sequential trees fitting residuals. Flexible loss functions. More powerful and robust than AdaBoost. Foundation for XGBoost.</div>
-      <span class="tree-card-tag tag-boosting">Sequential</span>
-    </div>
-    <div class="tree-card">
-      <div class="tree-card-icon">⚡</div>
-      <div class="tree-card-name">XGBoost / LightGBM</div>
-      <div class="tree-card-desc">Highly optimised GBM implementations. Regularisation, column sampling, parallel splits. Dominate Kaggle & industry benchmarks.</div>
-      <span class="tree-card-tag tag-boosting">Sequential</span>
-    </div>
-  </div>
-
-  <div style="background:var(--card-bg); border:1px solid var(--border); padding:32px; margin-top:48px;" class="reveal">
-    <div style="font-family:var(--display); font-size:17px; font-weight:700; margin-bottom:12px;">Parallel vs Sequential — the fundamental split</div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
-      <div>
-        <div style="color:#3730a3; font-weight:600; margin-bottom:6px;">Bagging (Random Forest)</div>
-        <div style="font-size:15px; color:var(--muted);">Trees train independently. They don't learn from each other. Good for reducing variance (overfitting). Fast to train (parallelisable).</div>
-      </div>
-      <div>
-        <div style="color:#991b1b; font-weight:600; margin-bottom:6px;">Boosting (AdaBoost, GBM)</div>
-        <div style="font-size:15px; color:var(--muted);">Trees train one after another. Each corrects the last. Good for reducing both bias and variance. Slower but usually more accurate.</div>
+      
+      <div id="takeaway-final" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; width:100%; display:none; opacity:0; z-index:10;">
+        <div id="final-circle" style="width:200px; height:200px; border:2px solid var(--gold); border-radius:50%; margin:0 auto 40px; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-size:48px; color:var(--gold);">
+          01-05
+        </div>
+        <h2 class="display-font" style="font-size:36px; max-width:600px; margin:0 auto; color:#fff;">
+          You now understand one of the most powerful ideas in machine learning.
+        </h2>
       </div>
     </div>
   </div>
-</section>
-
-<!-- TAKEAWAYS -->
-<section id="takeaway">
-  <div class="section-label">07 — Summary</div>
-  <h2 class="section-title reveal">5 things to<br>remember</h2>
-
-  <div class="takeaway-grid reveal">
-    <div class="takeaway-item">
-      <div class="takeaway-num">01 —</div>
-      <div class="takeaway-text">Boosting turns weak learners into strong ones</div>
-      <div class="takeaway-sub">You don't need a great model. You need a sequence of okay models, each fixing the last.</div>
-    </div>
-    <div class="takeaway-item">
-      <div class="takeaway-num">02 —</div>
-      <div class="takeaway-text">AdaBoost reweights. GBM fits residuals.</div>
-      <div class="takeaway-sub">Same goal, completely different mechanisms. Both work. GBM is more general.</div>
-    </div>
-    <div class="takeaway-item">
-      <div class="takeaway-num">03 —</div>
-      <div class="takeaway-text">AdaBoost is GBM with exponential loss</div>
-      <div class="takeaway-sub">They're not competitors — AdaBoost is a special case of the GBM framework.</div>
-    </div>
-    <div class="takeaway-item">
-      <div class="takeaway-num">04 —</div>
-      <div class="takeaway-text">Small learning rate + many trees wins</div>
-      <div class="takeaway-sub">ν=0.1 with 1000 trees beats ν=1 with 100 trees. Slow and steady corrections generalise better.</div>
-    </div>
-    <div class="takeaway-item">
-      <div class="takeaway-num">05 —</div>
-      <div class="takeaway-text">XGBoost/LightGBM are GBM in production</div>
-      <div class="takeaway-sub">The same core idea, heavily engineered. They've won more Kaggle competitions than any other algorithm.</div>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <span>Boosting — A visual explainer</span>
-  <span>AdaBoost (Freund & Schapire, 1995) · Gradient Boosting (Friedman, 2001)</span>
-</footer>
+</div>
 
 <script>
-// Progress bar
-window.addEventListener('scroll', () => {
-  const scrolled = window.scrollY;
-  const total = document.documentElement.scrollHeight - window.innerHeight;
-  document.getElementById('progressBar').style.width = (scrolled / total * 100) + '%';
+// 1. Cursor Engine
+const cursorDot = document.getElementById('cursor-dot');
+const cursorTrail = document.getElementById('cursor-trail');
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+let trailX = mouseX;
+let trailY = mouseY;
+
+window.addEventListener('mousemove', (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  cursorDot.style.left = mouseX + 'px';
+  cursorDot.style.top = mouseY + 'px';
+  if (e.target.tagName === 'A' || e.target.classList.contains('tilt-card') || e.target.closest('.formula-card')) {
+    document.body.classList.add('cursor-hover');
+  } else {
+    document.body.classList.remove('cursor-hover');
+  }
 });
 
-// Hero animation
-window.addEventListener('load', () => {
-  const tl = anime.timeline({ easing: 'easeOutExpo' });
-  tl.add({ targets: '.hero-eyebrow', opacity: [0,1], translateY: [20,0], duration: 800 })
-    .add({ targets: '.word', opacity: [0,1], translateY: [40,0], duration: 700, delay: anime.stagger(80) }, '-=400')
-    .add({ targets: '.hero-sub', opacity: [0,1], translateY: [20,0], duration: 600 }, '-=200')
-    .add({ targets: '.hero-cta', opacity: [0,1], translateY: [20,0], duration: 500 }, '-=300')
-    .add({ targets: '.scroll-indicator', opacity: [0,1], duration: 600 }, '-=200');
+function updateCursor() {
+  trailX += (mouseX - trailX) * 0.15;
+  trailY += (mouseY - trailY) * 0.15;
+  cursorTrail.style.left = trailX + 'px';
+  cursorTrail.style.top = trailY + 'px';
+  requestAnimationFrame(updateCursor);
+}
+updateCursor();
 
-  // Scroll line animation
-  anime({ targets: '.scroll-line', scaleX: [0,1], duration: 1000, easing: 'easeInOutQuad', loop: true, direction: 'alternate', delay: 2000 });
+// 2. 3D Tilt Effect
+document.querySelectorAll('.tilt-card').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = (e.clientX - cx) / (rect.width / 2);
+    const dy = (e.clientY - cy) / (rect.height / 2);
+    const rotX = -dy * 8;
+    const rotY = dx * 8;
+    anime({ targets: card, rotateX: rotX, rotateY: rotY, duration: 150, easing: 'easeOutQuad' });
+  });
+  card.addEventListener('mouseleave', () => {
+    anime({ targets: card, rotateX: 0, rotateY: 0, duration: 400, easing: 'easeOutExpo' });
+  });
 });
 
-// Reveal on scroll
-const reveals = document.querySelectorAll('.reveal');
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach((entry, i) => {
-    if (entry.isIntersecting) {
-      setTimeout(() => entry.target.classList.add('visible'), 0);
+// 3. Three.js Hero Scene
+const canvas = document.getElementById('three-canvas');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.z = 8;
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+canvas.appendChild(renderer.domElement);
+
+const nodes = [];
+const geometry = new THREE.SphereGeometry(1, 16, 16);
+const colors = [0xffffff, 0xe8572a, 0x2563eb];
+const materialWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const materialAda = new THREE.MeshBasicMaterial({ color: 0xe8572a });
+const materialGbm = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+
+const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15 });
+
+for (let i = 0; i < 80; i++) {
+  const c = colors[Math.floor(Math.random() * colors.length)];
+  const mat = c === 0xffffff ? materialWhite : (c === 0xe8572a ? materialAda : materialGbm);
+  const mesh = new THREE.Mesh(geometry, mat);
+  const radius = 0.04 + Math.random() * 0.08;
+  mesh.scale.set(radius, radius, radius);
+  
+  const r = Math.random() * 5;
+  const theta = Math.random() * 2 * Math.PI;
+  const phi = Math.acos((Math.random() * 2) - 1);
+  
+  mesh.position.set(
+    r * Math.sin(phi) * Math.cos(theta),
+    r * Math.sin(phi) * Math.sin(theta),
+    r * Math.cos(phi)
+  );
+  
+  const v = 0.002 + Math.random() * 0.004;
+  mesh.userData = {
+    velocity: new THREE.Vector3(
+      (Math.random() - 0.5) * v,
+      (Math.random() - 0.5) * v,
+      (Math.random() - 0.5) * v
+    )
+  };
+  
+  scene.add(mesh);
+  nodes.push(mesh);
+}
+
+const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat);
+scene.add(lines);
+
+let time = 0;
+let heroProgress = 0;
+
+function updateThree() {
+  time++;
+  camera.position.x = Math.sin(time * 0.0003) * 2;
+  camera.lookAt(0,0,0);
+  
+  const positions = [];
+  
+  nodes.forEach((node, i) => {
+    node.position.add(node.userData.velocity);
+    if (heroProgress > 0.5) {
+      node.userData.velocity.y += 0.001;
+    }
+    
+    if (node.position.length() > 5) {
+      node.userData.velocity.reflect(node.position.clone().normalize());
+    }
+    
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (node.position.distanceTo(nodes[j].position) < 1.5) {
+        positions.push(
+          node.position.x, node.position.y, node.position.z,
+          nodes[j].position.x, nodes[j].position.y, nodes[j].position.z
+        );
+      }
     }
   });
-}, { threshold: 0.1 });
-reveals.forEach(r => observer.observe(r));
-
-// Formula toggle
-function toggleFormula(id) {
-  const card = document.getElementById(id);
-  card.classList.toggle('open');
-}
-
-// === ADABOOST DEMO ===
-const adaExamples = [
-  { label: 'Example 1 🐈 cat', correct: false },
-  { label: 'Example 2 🐕 dog', correct: true },
-  { label: 'Example 3 🐦 bird', correct: true },
-  { label: 'Example 4 🐈 cat', correct: false },
-  { label: 'Example 5 🐴 horse', correct: true },
-  { label: 'Example 6 🐟 fish', correct: true },
-];
-let adaWeights = adaExamples.map(() => 1 / adaExamples.length);
-let adaRound = 0;
-const beta = 0.4;
-
-function renderAdaViz() {
-  const viz = document.getElementById('weightViz');
-  viz.innerHTML = '';
-  const maxW = Math.max(...adaWeights);
-  adaExamples.forEach((ex, i) => {
-    const row = document.createElement('div');
-    row.className = 'weight-row';
-    const pct = (adaWeights[i] / maxW * 100).toFixed(0);
-    const color = ex.correct ? '#16a34a' : '#e8572a';
-    row.innerHTML = `
-      <div class="weight-label">${ex.label.split(' ')[2] || ex.label.split(' ')[1]}</div>
-      <div class="weight-status">${ex.correct ? '✓' : '✗'}</div>
-      <div class="weight-bar-bg">
-        <div class="weight-bar" id="wbar${i}" style="width:${pct}%; background:${color};"></div>
-      </div>
-      <div class="weight-val" id="wval${i}">${(adaWeights[i]*100).toFixed(1)}%</div>
-    `;
-    viz.appendChild(row);
-  });
-}
-
-function nextAdaRound() {
-  adaRound++;
-  // Wrong examples get weight × (1/beta), right examples × beta, then normalise
-  let newWeights = adaWeights.map((w, i) => adaExamples[i].correct ? w * beta : w);
-  const sum = newWeights.reduce((a, b) => a + b, 0);
-  adaWeights = newWeights.map(w => w / sum);
-  renderAdaViz();
-  document.getElementById('adaRoundLabel').textContent = `Round ${adaRound} — Wrong examples now heavier`;
-  anime({
-    targets: adaExamples.map((_, i) => `#wbar${i}`),
-    width: adaExamples.map((_, i) => {
-      const maxW = Math.max(...adaWeights);
-      return (adaWeights[i] / maxW * 100) + '%';
-    }),
-    duration: 800, easing: 'easeOutExpo', delay: anime.stagger(60)
-  });
-}
-
-function resetAda() {
-  adaWeights = adaExamples.map(() => 1 / adaExamples.length);
-  adaRound = 0;
-  renderAdaViz();
-  document.getElementById('adaRoundLabel').textContent = 'Round 0 — Uniform weights';
-}
-
-renderAdaViz();
-
-// === GBM DEMO ===
-const trueValues = [220, 310, 180, 450, 270, 390];
-const labels = ['House A', 'House B', 'House C', 'House D', 'House E', 'House F'];
-let gbmPred = trueValues.map(() => trueValues.reduce((a,b)=>a+b,0)/trueValues.length);
-let gbmRound = 0;
-const lr = 0.4;
-
-function renderGBMViz() {
-  const viz = document.getElementById('residualViz');
-  viz.innerHTML = '';
-  const maxRes = 200;
-  trueValues.forEach((tv, i) => {
-    const res = tv - gbmPred[i];
-    const pct = Math.abs(res) / maxRes * 50;
-    const isPos = res >= 0;
-    const row = document.createElement('div');
-    row.className = 'res-row';
-    row.innerHTML = `
-      <div class="res-label">${labels[i]}</div>
-      <div class="res-track">
-        <div class="res-center"></div>
-        <div class="res-bar" id="rbar${i}" style="
-          width:${pct}%;
-          ${isPos ? 'left:50%' : 'right:50%'};
-          background:${isPos ? '#2563eb' : '#e8572a'};
-        "></div>
-      </div>
-      <div class="res-val" id="rval${i}">${res > 0 ? '+' : ''}${res.toFixed(0)}</div>
-    `;
-    viz.appendChild(row);
-  });
-}
-
-function nextGBMRound() {
-  gbmRound++;
-  gbmPred = gbmPred.map((p, i) => p + lr * (trueValues[i] - p));
-  renderGBMViz();
-  document.getElementById('gbmRoundLabel').textContent = `Round ${gbmRound} — Residuals shrinking (lr=${lr})`;
-}
-
-function resetGBM() {
-  gbmPred = trueValues.map(() => trueValues.reduce((a,b)=>a+b,0)/trueValues.length);
-  gbmRound = 0;
-  renderGBMViz();
-  document.getElementById('gbmRoundLabel').textContent = 'Round 0 — Initial prediction (mean)';
-}
-
-renderGBMViz();
-
-// Stagger card reveals
-const treeCards = document.querySelectorAll('.tree-card');
-const treeObserver = new IntersectionObserver((entries) => {
-  if (entries.some(e => e.isIntersecting)) {
-    anime({
-      targets: '.tree-card',
-      opacity: [0, 1],
-      translateY: [20, 0],
-      delay: anime.stagger(80),
-      duration: 600,
-      easing: 'easeOutExpo'
-    });
-    treeObserver.disconnect();
+  
+  lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  
+  if (heroProgress < 1) {
+    renderer.render(scene, camera);
   }
-}, { threshold: 0.1 });
-if (treeCards.length) treeObserver.observe(treeCards[0]);
+}
+
+// 4. Scroll Engine & Visual Builders
+const scenes = [
+  { id: 'hero',     scrollStart: 0,     scrollEnd: 800 },
+  { id: 'concept',  scrollStart: 800,   scrollEnd: 2400 },
+  { id: 'adaboost', scrollStart: 2400,  scrollEnd: 5000 },
+  { id: 'gbm',      scrollStart: 5000,  scrollEnd: 7600 },
+  { id: 'compare',  scrollStart: 7600,  scrollEnd: 9200 },
+  { id: 'family',   scrollStart: 9200,  scrollEnd: 10800 },
+  { id: 'takeaway', scrollStart: 10800, scrollEnd: 12000 },
+];
+
+let currentScene = '';
+
+window.addEventListener('scroll', () => {
+  const scrollY = window.scrollY;
+  const maxScroll = document.body.scrollHeight - window.innerHeight;
+  document.getElementById('progress-bar').style.width = (scrollY / maxScroll * 100) + '%';
+  
+  if (scrollY > 100) document.getElementById('nav-bar').classList.add('visible');
+  else document.getElementById('nav-bar').classList.remove('visible');
+
+  scenes.forEach(s => {
+    if (scrollY >= s.scrollStart && scrollY < s.scrollEnd) {
+      if (currentScene !== s.id) {
+        currentScene = s.id;
+        document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+        const link = document.querySelector(`.nav-links a[data-id="${s.id}"]`);
+        if (link) link.classList.add('active');
+        
+        const overlay = document.getElementById('wipe-overlay');
+        let color = '#fff';
+        if (s.id === 'adaboost') color = 'var(--bg-warm)';
+        else if (s.id === 'gbm') color = 'var(--bg-cool)';
+        else if (s.id === 'takeaway') color = 'var(--bg-dark)';
+        overlay.style.backgroundColor = color;
+        
+        anime({ targets: overlay, translateX: ['-100%', '0%'], duration: 200, easing: 'easeOutQuad', 
+          complete: () => anime({ targets: overlay, translateX: ['0%', '100%'], duration: 200, easing: 'easeInQuad' }) 
+        });
+      }
+      
+      const p = Math.max(0, Math.min(1, (scrollY - s.scrollStart) / (s.scrollEnd - s.scrollStart)));
+      updateScene(s.id, p);
+    }
+  });
+});
+
+const state = {};
+
+function updateScene(id, p) {
+  // Hero
+  if (id === 'hero') {
+    heroProgress = p;
+    const opacity = p > 0.7 ? 1 - (p - 0.7)/0.3 : 1;
+    document.querySelector('.hero-content').style.opacity = opacity;
+    document.querySelector('.hero-content').style.transform = `translateY(${p * -100}px)`;
+    document.getElementById('three-canvas').style.opacity = opacity;
+    
+    if (p < 0.3 && !state.heroIntro) {
+      state.heroIntro = true;
+      anime({ targets: '.hero-eyebrow, .hero-h1, .hero-sub, .hero-badges, .scroll-prompt', 
+        translateY: [-30, 0], opacity: [0, 1], delay: anime.stagger(120), duration: 800, easing: 'easeOutExpo' });
+    }
+  }
+  
+  // Concept
+  if (id === 'concept') {
+    if (p < 0.25) {
+      document.getElementById('concept-a').style.opacity = 1;
+      document.getElementById('concept-a').style.transform = 'translate(-50%,-50%) scale(1)';
+      document.getElementById('concept-b').style.opacity = 0;
+      document.getElementById('concept-c').style.transform = 'translateY(100%)';
+      document.getElementById('concept-c').style.opacity = 0;
+      if (!state.conceptA) { state.conceptA = true; drawD3Stump(); }
+    } else if (p >= 0.25 && p < 0.5) {
+      const bp = (p - 0.25) / 0.25;
+      document.getElementById('concept-a').style.opacity = 1 - bp;
+      document.getElementById('concept-a').style.transform = `translate(-${50 + bp*20}%,-50%) scale(${1 - bp*0.2})`;
+      document.getElementById('concept-b').style.opacity = bp;
+      document.getElementById('concept-b').style.transform = `translate(${50 - bp*50}%,-50%)`;
+      document.getElementById('concept-c').style.transform = 'translateY(100%)';
+      document.getElementById('concept-c').style.opacity = 0;
+      if (!state.conceptB && bp > 0.5) { state.conceptB = true; buildStumpChain(); }
+    } else if (p >= 0.5 && p < 0.75) {
+      document.getElementById('concept-b').style.opacity = 1 - ((p-0.5)/0.25);
+      const cp = (p - 0.5) / 0.25;
+      document.getElementById('concept-c').style.opacity = cp;
+      document.getElementById('concept-c').style.transform = `translateY(${(1-cp)*100}%)`;
+      if (!state.conceptC && cp > 0.5) {
+        state.conceptC = true;
+        const q = '"How do you force the next model to focus on what the current one gets wrong?"';
+        document.getElementById('concept-c-quote').innerHTML = '';
+        anime({
+          targets: q.split('').map(char => {
+            const s = document.createElement('span'); s.textContent = char; s.style.opacity = 0;
+            document.getElementById('concept-c-quote').appendChild(s); return s;
+          }),
+          opacity: 1, duration: 50, delay: anime.stagger(20)
+        });
+        anime({ targets: ['#concept-card-left', '#concept-card-right'], translateX: [-50, 0], opacity: [0, 1], delay: anime.stagger(200), duration: 800 });
+      }
+    } else {
+      document.getElementById('concept-c').style.transform = `translateY(0%)`;
+      document.getElementById('concept-c').style.opacity = 1;
+      document.getElementById('concept-c-line').style.opacity = 1;
+      if (!state.conceptD && p > 0.8) {
+        state.conceptD = true;
+        anime({ targets: '#concept-bridge-line', strokeDashoffset: [200, 0], duration: 800, easing: 'easeInOutQuad' });
+        anime({ targets: '#concept-bridge-text', opacity: [0, 1], duration: 800, delay: 400 });
+      }
+    }
+  }
+
+  // AdaBoost
+  if (id === 'adaboost') {
+    if (p < 0.14) {
+      if (!state.adaA) {
+        state.adaA = true;
+        anime({ targets: '#ada-underline', strokeDashoffset: [1000, 0], duration: 800, easing: 'easeOutExpo' });
+        anime({ targets: '#ada-subtitle', opacity: 1, duration: 800, delay: 400 });
+        anime({ targets: '#ada-intro', opacity: 1, translateY: [20,0], duration: 800, delay: 600 });
+      }
+    } else if (p >= 0.14 && p < 0.28) {
+      if (!state.adaB) {
+        state.adaB = true;
+        anime({ targets: '#ada-b', opacity: 1, duration: 800 });
+        initAdaGrid();
+      }
+    } else if (p >= 0.28 && p < 0.42) {
+      if (!state.adaC) { state.adaC = true; runAdaRound(1); }
+    } else if (p >= 0.42 && p < 0.56) {
+      if (!state.adaD) { state.adaD = true; runAdaRound(2); }
+    } else if (p >= 0.56 && p < 0.70) {
+      if (!state.adaE) { state.adaE = true; runAdaRound(3); setTimeout(() => runAdaRound(4), 400); setTimeout(() => runAdaRound(5), 800); }
+    } else if (p >= 0.70 && p < 0.85) {
+      // The final vote
+    } else if (p >= 0.85) {
+      if (!state.adaG) {
+        state.adaG = true;
+        document.getElementById('ada-warning').style.display = 'block';
+        anime({ targets: '#ada-warning', translateY: [20,0], opacity: [0,1], duration: 800 });
+        if(adaDots[0]) {
+          anime({ targets: adaDots[0].el, scale: 4, backgroundColor: '#ef4444', duration: 1000, easing: 'spring(1, 80, 10, 0)' });
+        }
+      }
+    }
+  }
+
+  // GBM
+  if (id === 'gbm') {
+    if (p < 0.17) {
+      if (!state.gbmA) {
+        state.gbmA = true;
+        anime({ targets: '#gbm-underline', strokeDashoffset: [1000, 0], duration: 800, easing: 'easeOutExpo' });
+        anime({ targets: '#gbm-subtitle', opacity: 1, duration: 800, delay: 400 });
+        anime({ targets: '#gbm-intro', opacity: 1, translateY: [20,0], duration: 800, delay: 600 });
+      }
+    } else if (p >= 0.17 && p < 0.33) {
+      if (!state.gbmB) {
+        state.gbmB = true;
+        anime({ targets: '#gbm-b', opacity: 1, duration: 800 });
+        initGBMScatter();
+        initGBMResBars();
+      }
+    } else if (p >= 0.33 && p < 0.5) {
+      if (!state.gbmC) { state.gbmC = true; runGBMRound(1); }
+    } else if (p >= 0.5 && p < 0.67) {
+      if (!state.gbmD) { 
+        state.gbmD = true; 
+        runGBMRound(2); 
+        setTimeout(() => runGBMRound(3), 600); 
+        setTimeout(() => runGBMRound(4), 1200); 
+      }
+    } else if (p >= 0.67 && p < 0.83) {
+      if (!state.gbmE) {
+        state.gbmE = true;
+        document.getElementById('gbm-carousel-container').style.display = 'block';
+        anime({ targets: '#gbm-b', opacity: 0, duration: 400 });
+        anime({ targets: '#gbm-carousel-container', opacity: 1, duration: 800, delay: 400 });
+      }
+    } else if (p >= 0.83) {
+      if (!state.gbmF) {
+        state.gbmF = true;
+        document.getElementById('gbm-unification').style.display = 'flex';
+        anime({ targets: '#gbm-unification', opacity: 1, duration: 800 });
+        anime({ targets: ['#uni-left', '#uni-right'], translateY: [30, 0], opacity: [0,1], delay: anime.stagger(200), duration: 800 });
+        anime({ targets: '#gbm-bridge', scale: [0.8, 1], opacity: [0, 1], delay: 800, duration: 800, easing: 'easeOutBack' });
+        anime({ targets: '#uni-bottom', opacity: [0,1], delay: 1200, duration: 800 });
+      }
+    }
+  }
+
+  // Compare
+  if (id === 'compare') {
+    if (!state.compareLoaded) {
+      state.compareLoaded = true;
+      buildCompareRows();
+    }
+    const rowProgress = p * 1.5; // speed up row reveal
+    const rows = document.querySelectorAll('.compare-row');
+    rows.forEach((row, i) => {
+      const threshold = i * 0.1;
+      if (rowProgress > threshold && row.style.opacity === "0") {
+        row.style.opacity = 1;
+        anime({
+          targets: row,
+          translateY: [20, 0],
+          opacity: [0, 1],
+          duration: 600,
+          easing: 'easeOutQuad'
+        });
+        anime({
+          targets: row.querySelector('.compare-row-label'),
+          translateY: [10, 0],
+          opacity: [0, 1],
+          duration: 400,
+          delay: 200
+        });
+      }
+    });
+
+    if (p > 0.8 && !state.compareConcl) {
+      state.compareConcl = true;
+      const text = "In practice? Use XGBoost. It's GBM, engineered to perfection.";
+      const el = document.getElementById('compare-conclusion');
+      el.innerHTML = '';
+      anime({
+        targets: text.split('').map(char => {
+          const s = document.createElement('span'); s.textContent = char; s.style.opacity = 0;
+          el.appendChild(s); return s;
+        }),
+        opacity: 1, duration: 20, delay: anime.stagger(30)
+      });
+      anime({ targets: el, opacity: 1, duration: 100 });
+    }
+  }
+
+  // Family Tree
+  if (id === 'family') {
+    if (!state.familyTree) {
+      state.familyTree = true;
+      drawFamilyTree();
+    }
+    // Update branch drawing based on p...
+    const threshold = p;
+    // We would link D3 node opacity to 'p' here. For brevity, let's just trigger it once.
+  }
+
+  // Takeaways
+  if (id === 'takeaway') {
+    if (!state.takeawaysBuilt) {
+      state.takeawaysBuilt = true;
+      buildTakeaways();
+    }
+    const items = document.querySelectorAll('.takeaway-item');
+    items.forEach((item, i) => {
+      const threshold = i * 0.15;
+      if (p > threshold && item.style.opacity === "0") {
+        item.style.opacity = 1;
+        anime({ targets: item.querySelector('.takeaway-num'), translateX: [-80, 0], opacity: [0, 0.5], duration: 800 });
+        anime({ targets: item.querySelector('.takeaway-title'), translateY: [30, 0], opacity: [0, 1], delay: 150, duration: 800 });
+        anime({ targets: item.querySelector('.takeaway-desc'), opacity: [0, 1], delay: 300, duration: 800 });
+        anime({ targets: item.querySelector('.takeaway-line'), width: ['0%', '100%'], delay: 400, duration: 800 });
+      }
+    });
+
+    if (p > 0.8 && !state.takeawayFinal) {
+      state.takeawayFinal = true;
+      document.getElementById('takeaways-container').style.display = 'none';
+      document.getElementById('takeaway-final').style.display = 'block';
+      anime({ targets: '#takeaway-final', opacity: [0, 1], scale: [0.9, 1], duration: 1000, easing: 'easeOutExpo' });
+    }
+  }
+}
+
+// ==== VISUAL BUILDERS ====
+
+// AdaBoost
+let adaDots = [];
+let adaWeights = [];
+function initAdaGrid() {
+  const grid = document.getElementById('ada-dot-grid');
+  grid.innerHTML = '';
+  adaDots = [];
+  adaWeights = new Array(20).fill(0.05);
+  for(let i=0; i<20; i++) {
+    const isClassA = i < 10;
+    const dot = document.createElement('div');
+    dot.style.position = 'absolute';
+    dot.style.width = '16px'; dot.style.height = '16px';
+    dot.style.background = isClassA ? 'var(--ada)' : 'var(--gbm)';
+    dot.style.borderRadius = isClassA ? '50%' : '2px';
+    dot.style.left = (20 + Math.random()*340) + 'px';
+    dot.style.top = (20 + Math.random()*240) + 'px';
+    dot.style.transform = 'translate(-50%, -50%) scale(0)';
+    grid.appendChild(dot);
+    adaDots.push({ el: dot, class: isClassA ? 'A' : 'B' });
+  }
+  anime({ targets: grid.children, scale: 1, delay: anime.stagger(50), duration: 800, easing: 'easeOutBack' });
+  renderAdaBars();
+}
+
+function renderAdaBars() {
+  const chart = document.getElementById('ada-weight-bar-chart');
+  chart.innerHTML = '';
+  adaWeights.forEach(w => {
+    const bar = document.createElement('div');
+    bar.style.flex = 1;
+    bar.style.background = 'var(--muted)';
+    bar.style.height = (w * 1000) + '%';
+    bar.style.transition = 'height 0.4s ease, background 0.4s ease';
+    chart.appendChild(bar);
+  });
+}
+
+function runAdaRound(r) {
+  // Update UI stats
+  const alphas = [2.20, 1.75, 1.40, 1.15, 0.88];
+  document.getElementById('ada-trust-val').textContent = alphas[r-1];
+  
+  // Show a boundary line
+  const grid = document.getElementById('ada-dot-grid');
+  const line = document.createElement('div');
+  line.style.position = 'absolute'; line.style.background = '#000';
+  if(r%2===0) { line.style.left = '0'; line.style.top = '50%'; line.style.width = '100%'; line.style.height = '2px'; }
+  else { line.style.left = '50%'; line.style.top = '0'; line.style.width = '2px'; line.style.height = '100%'; }
+  grid.appendChild(line);
+  
+  // Update weights
+  adaDots.forEach((dot, i) => {
+    const wrong = Math.random() < 0.2; // random 20% wrong
+    if (wrong) {
+      adaWeights[i] *= 2.5;
+      anime({ targets: dot.el, scale: 1.5, duration: 400 });
+      document.getElementById('ada-weight-bar-chart').children[i].style.background = 'var(--ada)';
+    } else {
+      adaWeights[i] *= 0.6;
+      anime({ targets: dot.el, scale: 0.7, duration: 400 });
+      document.getElementById('ada-weight-bar-chart').children[i].style.background = '#e5e5e5';
+    }
+  });
+  // normalise
+  const sum = adaWeights.reduce((a,b)=>a+b,0);
+  adaWeights = adaWeights.map(w => w/sum);
+  
+  renderAdaBars();
+  
+  const history = document.getElementById('ada-history');
+  const hLine = document.createElement('div');
+  hLine.textContent = `Round ${r}: α = ${alphas[r-1]}`;
+  hLine.style.opacity = 0; hLine.style.transform = 'translateX(20px)';
+  history.appendChild(hLine);
+  anime({ targets: hLine, opacity: 1, translateX: 0, duration: 400 });
+}
+
+// GBM
+const gbmTrue = [180, 310, 240, 450, 270, 390];
+let gbmPred = 303;
+
+function initGBMScatter() {
+  const container = document.getElementById('gbm-scatter');
+  gbmTrue.forEach((val, i) => {
+    const x = 10 + (i * 18) + '%';
+    const y = 100 - (val / 500 * 100) + '%';
+    
+    // Dot
+    const dot = document.createElement('div');
+    dot.style.position = 'absolute'; dot.style.left = x; dot.style.top = y;
+    dot.style.width = '12px'; dot.style.height = '12px'; dot.style.borderRadius = '50%';
+    dot.style.background = '#0a0a0a'; dot.style.transform = 'translate(-50%, -50%) scale(0)';
+    container.appendChild(dot);
+    anime({ targets: dot, scale: 1, delay: i*100, duration: 400 });
+    
+    // Mean line
+    const meanLine = document.createElement('div');
+    meanLine.style.position = 'absolute'; meanLine.style.left = '0'; meanLine.style.top = (100 - (303/500*100)) + '%';
+    meanLine.style.width = '100%'; meanLine.style.height = '2px'; meanLine.style.background = 'var(--border)';
+    container.appendChild(meanLine);
+  });
+  
+  // D3 Tree outline
+  const svg = d3.select('#gbm-d3-tree').append('svg').attr('width', '100%').attr('height', '100%');
+  svg.append('path').attr('d', 'M100,20 L50,80 M100,20 L150,80 M50,80 L20,130 M50,80 L80,130 M150,80 L120,130 M150,80 L180,130')
+    .attr('stroke', 'var(--muted)').attr('stroke-width', 2).attr('fill', 'none');
+  svg.selectAll('circle').data([{x:100,y:20},{x:50,y:80},{x:150,y:80},{x:20,y:130},{x:80,y:130},{x:120,y:130},{x:180,y:130}])
+    .enter().append('circle').attr('cx', d=>d.x).attr('cy', d=>d.y).attr('r', 10).attr('fill', '#fff').attr('stroke', 'var(--ink)').attr('stroke-width', 2);
+}
+
+function initGBMResBars() {
+  const container = document.getElementById('gbm-res-bars');
+  gbmTrue.forEach(val => {
+    const res = val - gbmPred;
+    const pct = Math.abs(res) / 200 * 100;
+    const bar = document.createElement('div');
+    bar.style.height = '12px'; bar.style.width = pct + '%';
+    bar.style.background = res > 0 ? 'var(--gbm)' : 'var(--ada)';
+    bar.style.borderRadius = '2px'; bar.style.transition = 'width 0.4s ease';
+    container.appendChild(bar);
+  });
+}
+
+function runGBMRound(r) {
+  document.getElementById('gbm-tree-count').textContent = r;
+  const errors = [180, 120, 72, 41, 22];
+  document.getElementById('gbm-error-val').textContent = errors[r] || 22;
+  
+  // Add tree icon
+  const row = document.getElementById('gbm-tree-row');
+  const tree = document.createElement('div');
+  tree.innerHTML = '🌲'; tree.style.opacity = 0; tree.style.transform = 'translateY(10px)';
+  row.appendChild(tree);
+  anime({ targets: tree, opacity: 1, translateY: 0, duration: 400 });
+  
+  // Shrink bars
+  const bars = document.getElementById('gbm-res-bars').children;
+  Array.from(bars).forEach(bar => {
+    const w = parseFloat(bar.style.width);
+    bar.style.width = (w * 0.7) + '%';
+  });
+  
+  if(r===4) {
+    anime({ targets: '#gbm-orchestra-caption', opacity: 1, translateY: [10,0], duration: 800, delay: 400 });
+  }
+}
+
+// Compare
+const compareData = [
+  { label: 'Core mechanism', ada: 'Reweight examples so the next model focuses on hard ones', gbm: 'Fit the next model to the residuals (errors) of the current one' },
+  { label: 'Loss function', ada: 'Fixed — exponential loss only', gbm: 'Flexible — squared, absolute, log-loss, Huber, custom' },
+  { label: 'Noise handling', ada: '<span style="background:var(--red-soft); padding:4px 8px; border-radius:4px; color:#991b1b; font-weight:bold;">Sensitive</span> — outliers get extreme weights', gbm: '<span style="background:var(--green); padding:4px 8px; border-radius:4px; color:#fff; font-weight:bold;">Robust</span> — use Huber loss to cap outlier influence' },
+  { label: 'Task types', ada: 'Classification only (in original form)', gbm: 'Classification, regression, ranking, survival, any differentiable task' },
+  { label: 'Feature importance', ada: 'Moderate', gbm: 'Good — built-in from tree splits' },
+  { label: 'Speed', ada: 'Fast — typically uses very shallow stumps', gbm: 'Slower — deeper trees, but XGBoost/LightGBM are highly optimised' },
+  { label: 'Relationship', ada: 'AdaBoost is a special case of Gradient Boosting with exponential loss', gbm: 'Gradient Boosting is the general framework' }
+];
+
+function buildCompareRows() {
+  const left = document.getElementById('compare-left-rows');
+  const right = document.getElementById('compare-right-rows');
+  
+  compareData.forEach((row) => {
+    // Label
+    const label = document.createElement('div');
+    label.className = 'compare-row-label'; label.textContent = row.label;
+    
+    // Wrapper
+    const wrapperL = document.createElement('div'); wrapperL.className = 'compare-row';
+    const cellL = document.createElement('div'); cellL.className = 'compare-cell left'; cellL.innerHTML = row.ada;
+    wrapperL.appendChild(cellL); wrapperL.appendChild(label.cloneNode(true));
+    left.appendChild(wrapperL);
+    
+    const wrapperR = document.createElement('div'); wrapperR.className = 'compare-row';
+    const cellR = document.createElement('div'); cellR.className = 'compare-cell right'; cellR.innerHTML = row.gbm;
+    wrapperR.appendChild(cellR); wrapperR.appendChild(label.cloneNode(true));
+    right.appendChild(wrapperR);
+  });
+}
+
+// Family Tree D3
+function drawFamilyTree() {
+  const svg = d3.select('#family-tree-svg').append('svg').attr('width', '100%').attr('height', '100%');
+  const width = document.getElementById('family-tree-svg').clientWidth;
+  
+  const treeData = {
+    name: "Supervised ML",
+    children: [
+      { name: "Linear Models" },
+      { name: "Tree-Based Models", children: [
+          { name: "Decision Tree" },
+          { name: "Ensemble Methods", children: [
+              { name: "Parallel (Bagging)", children: [{name:"Random Forest", type:"bag"}] },
+              { name: "Sequential (Boosting)", children: [
+                  {name:"AdaBoost", type:"ada"}, 
+                  {name:"Gradient Boosting", type:"gbm"},
+                  {name:"XGBoost / LightGBM", type:"gold"}
+              ]}
+          ]}
+      ]}
+    ]
+  };
+
+  const root = d3.hierarchy(treeData);
+  const treeLayout = d3.tree().size([width - 100, 400]);
+  treeLayout(root);
+  
+  const g = svg.append('g').attr('transform', 'translate(50, 40)');
+  
+  g.selectAll('.link').data(root.links()).enter().append('path').attr('class', 'link')
+    .attr('d', d3.linkVertical().x(d => d.x).y(d => d.y))
+    .attr('fill', 'none').attr('stroke', 'var(--border)').attr('stroke-width', 2)
+    .attr('stroke-dasharray', 1000).attr('stroke-dashoffset', 1000)
+    .transition().duration(1000).delay((d,i) => i*100).attr('stroke-dashoffset', 0);
+    
+  const nodes = g.selectAll('.node').data(root.descendants()).enter().append('g')
+    .attr('class', 'node').attr('transform', d => `translate(${d.x},${d.y})`)
+    .style('opacity', 0);
+    
+  nodes.transition().duration(500).delay((d,i) => 500 + i*100).style('opacity', 1);
+    
+  nodes.append('circle').attr('r', d => d.data.type ? 20 : 16)
+    .attr('fill', '#fff').attr('stroke', d => {
+      if(d.data.type==='bag') return 'var(--green)';
+      if(d.data.type==='ada') return 'var(--ada)';
+      if(d.data.type==='gbm') return 'var(--gbm)';
+      if(d.data.type==='gold') return 'var(--gold)';
+      return 'var(--ink)';
+    })
+    .attr('stroke-width', d => d.data.type ? 4 : 2);
+    
+  nodes.append('text').attr('dy', 35).attr('text-anchor', 'middle')
+    .attr('font-family', 'DM Sans').attr('font-size', '14px').attr('fill', 'var(--ink)')
+    .text(d => d.data.name);
+}
+
+// Takeaways
+const takeawayData = [
+  { num: '01', title: 'Boosting turns weak learners into strong ones', desc: 'You don\'t need one perfect model. You need a smart sequence of okay ones.' },
+  { num: '02', title: 'AdaBoost reweights. GBM fits residuals.', desc: 'Same destination. Completely different journey.' },
+  { num: '03', title: 'AdaBoost is a special case of GBM', desc: 'Specifically: GBM with exponential loss. They are the same framework.' },
+  { num: '04', title: 'Small learning rate + many trees always wins', desc: 'ν=0.1 with 1000 trees beats ν=1.0 with 100. Slow corrections generalise better.' },
+  { num: '05', title: 'XGBoost is GBM in production form', desc: 'Regularisation, column sampling, parallelism. The most competition-winning algorithm in history.' }
+];
+
+function buildTakeaways() {
+  const container = document.getElementById('takeaways-container');
+  takeawayData.forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'takeaway-item';
+    item.style.opacity = 0;
+    item.innerHTML = `
+      <div class="takeaway-num">${t.num}</div>
+      <div class="takeaway-title">${t.title}</div>
+      <div class="takeaway-desc">${t.desc}</div>
+      <div class="takeaway-line"></div>
+    `;
+    container.appendChild(item);
+  });
+}
+
+function renderLoop() {
+  updateThree();
+  requestAnimationFrame(renderLoop);
+}
+renderLoop();
 </script>
 </body>
 </html>
